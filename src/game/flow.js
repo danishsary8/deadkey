@@ -1,6 +1,9 @@
 const TRANSITIONS = {
-  menu: { start: 'playing' },
-  playing: { blur: 'paused', waveClear: 'upgrade', over: 'report' },
+  menu: { start: 'playing', learn: 'lessons' },
+  lessons: { back: 'menu', open: 'intro' },
+  intro: { go: 'playing', back: 'lessons' },
+  lessonResult: { retry: 'intro', back: 'lessons' },
+  playing: { blur: 'paused', waveClear: 'upgrade', over: 'report', lessonDone: 'lessonResult' },
   paused: { focus: 'playing' },
   upgrade: { picked: 'playing' },
   report: { again: 'playing' },

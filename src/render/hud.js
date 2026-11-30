@@ -11,7 +11,7 @@ export const BOTTOM_Y = CONFIG.height - 76;
 /** Amber key cap showing the next letter for a locked zombie. */
 function chip(ctx, cx, cy, letter) {
   pixelPanel(ctx, cx - 12, cy - 12, 24, 24, { fill: '#ffb020', border: '#fff3a0', shadow: null, u: 2 });
-  drawText(ctx, letter.toUpperCase(), cx, cy, { s: 2.4, color: '#0a0e17', align: 'center', baseline: 'middle' });
+  drawText(ctx, letter.toLowerCase(), cx, cy, { s: 2.4, color: '#0a0e17', align: 'center', baseline: 'middle' });
 }
 
 /**
@@ -29,10 +29,10 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
 
   drawText(ctx, jammed ? 'JAMMED' : 'TYPE', x + 16, cy, { s: 2, color: jammed ? '#ff8097' : DIM, baseline: 'middle' });
   const bx = x + 92;
-  drawText(ctx, state.buffer, bx, cy, { s: 4, color: '#39ff88', baseline: 'middle' });
-  const bw = textWidth(state.buffer, 4);
+  drawText(ctx, state.buffer.toLowerCase(), bx, cy, { s: 4, color: '#39ff88', baseline: 'middle' });
+  const bw = textWidth(state.buffer.toLowerCase(), 4);
   const flash = state.lastTypo && nowMs - state.lastTypo.atMs < 500;
-  drawText(ctx, flash ? state.lastTypo.key : '_', bx + bw + 2, cy, { s: 4, color: flash ? '#ff3b5c' : '#e8f1ff', baseline: 'middle' });
+  drawText(ctx, flash ? state.lastTypo.key.toLowerCase() : '_', bx + bw + 2, cy, { s: 4, color: flash ? '#ff3b5c' : '#e8f1ff', baseline: 'middle' });
 
   ctx.fillStyle = '#1f3355';
   ctx.fillRect(x + 262, y + 8, 2, h - 16);
@@ -46,7 +46,7 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
     const k = nextKeyMap.get(id);
     if (!k) continue;
     chip(ctx, cx + 12, cy, k);
-    const word = words.get(id);
+    const word = words.get(id).toLowerCase();
     drawText(ctx, word, cx + 32, cy, { s: 2.8, color: '#e8f1ff', baseline: 'middle' });
     cx += 32 + textWidth(word, 2.8) + 16;
   }

@@ -91,3 +91,14 @@ test('Space fires overdrive only when ready, and is never a typo', () => {
   assert.equal(applyKey(s, ' ', 0).kind, 'overdrive');
   assert.equal(s.overdriveReady, false);
 });
+
+test('flow: learn path menu -> lessons -> intro -> playing -> lessonResult -> intro / lessons', () => {
+  const f = createFlow();
+  for (const [ev, next] of [['learn', 'lessons'], ['open', 'intro'], ['go', 'playing'], ['lessonDone', 'lessonResult'], ['retry', 'intro'], ['back', 'lessons'], ['back', 'menu']]) {
+    f.send(ev);
+    assert.equal(f.state, next, ev);
+  }
+  f.send('learn');
+  f.send('go'); // not valid from lessons: ignored
+  assert.equal(f.state, 'lessons');
+});

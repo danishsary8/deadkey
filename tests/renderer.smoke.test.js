@@ -50,3 +50,32 @@ test('drawFrame survives the jam state', () => {
   applyKey(s, 'X', 0);
   drawFrame(fakeCtx(), s, 100);
 });
+
+import { LESSONS, createProgress, recordResult } from '../src/core/lessons.js';
+import { applyLesson } from '../src/game/lesson.js';
+import { drawMenu } from '../src/render/overlays.js';
+import { drawLessonIntro, drawLessonResult, drawLessons } from '../src/render/lessonScreens.js';
+
+test('lesson scene draws with a keyboard guide and no survival HUD text', () => {
+  const s = applyLesson(createState(), LESSONS[2]);
+  s.zombies.push({ id: 1, word: 'FLASH', x: 400, y: 200, vx: 0, vy: 0, type: 'walker', knockback: 0 });
+  s.zombies.push({ id: 2, word: 'HALF', x: 900, y: 300, vx: 0, vy: 0, type: 'walker', knockback: 0 });
+  const ctx = fakeCtx();
+  drawFrame(ctx, s, 0);
+  assert.ok(ctx.calls.includes('fillText'));
+  applyKey(s, 'F', 0);
+  drawFrame(fakeCtx(), s, 1000);
+});
+
+test('menu, lesson map, intro and result screens draw for every lesson without throwing', () => {
+  const p = createProgress();
+  recordResult(p, LESSONS[0], { completed: true, accuracy: 96, wpm: 30 });
+  drawMenu(fakeCtx(), 0, { index: 0, modeName: 'Normal', stars: 3, hover: -1 });
+  drawMenu(fakeCtx(), 0, { index: 1, modeName: 'Hard', stars: 0, hover: 1 });
+  for (let sel = 0; sel < LESSONS.length; sel += 5) drawLessons(fakeCtx(), p, sel, 1);
+  for (const l of LESSONS) {
+    drawLessonIntro(fakeCtx(), l, p);
+    drawLessonResult(fakeCtx(), l, { completed: true, accuracy: 90, wpm: 12, kills: l.count }, 2, true, true);
+    drawLessonResult(fakeCtx(), l, { completed: false, accuracy: 50, wpm: 5, kills: 2 }, 0, false, false);
+  }
+});

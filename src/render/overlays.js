@@ -7,59 +7,56 @@ function dim(ctx, alpha) {
   ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
 }
 
-const MCW = 330;
-const MGAP = 20;
+const ROW_W = 640;
+const ROW_H = 92;
 
-/** Screen rectangles of the difficulty cards (for drawing and mouse hits). */
-export function modeCardRects(n) {
-  const x0 = (CONFIG.width - (n * MCW + (n - 1) * MGAP)) / 2;
-  return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (MCW + MGAP), y: 470, w: MCW, h: 90 }));
+/** Screen rectangles of the two title-screen choices (for drawing and mouse hits). */
+export function menuRects() {
+  const x = (CONFIG.width - ROW_W) / 2;
+  return [
+    { x, y: 330, w: ROW_W, h: ROW_H },
+    { x, y: 446, w: ROW_W, h: ROW_H },
+  ];
 }
 
-/** Title screen: big pixel logo, a marching zombie line, how-to and the difficulty picker. */
-export function drawMenu(ctx, nowMs, modes, selectedId, hover = -1) {
-  dim(ctx, 0.97);
+/** Title screen: two choices, Learn (guided lessons) and Survive (endless waves, with a difficulty). */
+export function drawMenu(ctx, nowMs, { index, modeName, stars, hover = -1 }) {
+  ctx.fillStyle = '#080c14';
+  ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
   const W = CONFIG.width;
-  drawText(ctx, 'DEADKEY', W / 2, 78, { s: 14, color: '#22e6ff', align: 'center', shadow: '#0a3b4a' });
-  drawText(ctx, 'TYPE TO SURVIVE', W / 2, 192, { s: 3, color: '#ffb020', align: 'center', shadow: '#4a2e00' });
+  drawText(ctx, 'DEADKEY', W / 2, 70, { s: 12, color: '#22e6ff', align: 'center' });
+  drawText(ctx, 'Learn to type by stopping zombies', W / 2, 178, { s: 3, color: '#b7c4da', align: 'center' });
 
-  // soldier facing a line of zombies, walking in place
   const frame = Math.floor(nowMs / 280) % 2;
-  drawSprite(ctx, SPRITES.player.frames[0], PALETTE, W / 2 - 230, 300, 5, { id: 'player0' });
-  ['walker', 'runner', 'brute', 'bomber'].forEach((k, i) => {
+  const line = ['player', 'walker', 'runner', 'brute', 'bomber'];
+  line.forEach((k, i) => {
     const sp = SPRITES[k];
-    drawSprite(ctx, sp.frames[frame % sp.frames.length], PALETTE, W / 2 - 100 + i * 110, 300, sp.ps, {
-      flip: true,
+    drawSprite(ctx, sp.frames[frame % sp.frames.length], PALETTE, W / 2 - 200 + i * 100, 285, k === 'player' ? 4 : 3, {
+      flip: k !== 'player',
       id: `${k}${frame % sp.frames.length}`,
     });
   });
 
-  const how = [
-    "Type a zombie's word to kill it",
-    'Shared first letters hit every match. Your next key picks one',
-    'A wrong key breaks your combo and jams your gun',
-    '25 keys in a row charges Overdrive. Press Space to fire it',
+  const rows = [
+    { title: 'Learn to type', sub: stars > 0 ? `12 short lessons. ${stars} stars earned.` : '12 short lessons. Start here if you are new.' },
+    { title: 'Survive', sub: 'Endless waves. How long can you last?' },
   ];
-  how.forEach((t, i) => drawText(ctx, t, W / 2, 322 + i * 34, { s: 3, color: i === 0 ? '#ffffff' : '#c9d6ea', align: 'center' }));
-
-  const rects = modeCardRects(modes.length);
-  modes.forEach((m, i) => {
+  const rects = menuRects();
+  rows.forEach((row, i) => {
     const { x, y, w, h } = rects[i];
-    const sel = m.id === selectedId;
-    const hot = hover === i;
-    pixelPanel(ctx, x, y, w, h, { fill: sel ? '#10243e' : hot ? '#0f1a2e' : '#0a1220', border: sel ? '#22e6ff' : hot ? '#ffb020' : '#2a3550' });
-    drawText(ctx, `${i + 1} ${m.name}`, x + w / 2, y + 14, { s: 4, color: sel ? '#ffffff' : '#a9b8d0', align: 'center' });
-    drawText(ctx, m.blurb, x + w / 2, y + 58, { s: 2, color: sel ? '#c9d6ea' : '#8fa0ba', align: 'center' });
-    if (sel) drawText(ctx, '>', x + 14, y + 16, { s: 4, color: '#ffb020' });
+    const sel = i === index;
+    pixelPanel(ctx, x, y, w, h, {
+      fill: sel ? '#10243e' : '#0b1220',
+      border: sel ? '#22e6ff' : hover === i ? '#ffb020' : '#22304e',
+      shadow: null,
+    });
+    drawText(ctx, row.title, x + 28, y + 30, { s: 4.2, color: sel ? '#ffffff' : '#a9b8d0', baseline: 'middle' });
+    drawText(ctx, row.sub, x + 28, y + 64, { s: 2.4, color: '#8fa0ba', baseline: 'middle' });
+    if (i === 1) drawText(ctx, `< ${modeName} >`, x + w - 28, y + 30, { s: 3, color: sel ? '#ffb020' : '#6f7f9c', align: 'right', baseline: 'middle' });
   });
-  drawText(ctx, 'Click a mode, or use the arrow keys or 1 2 3', W / 2, 580, { s: 2, color: '#8fa0ba', align: 'center' });
-  const blink = Math.floor(nowMs / 500) % 2;
-  drawText(ctx, 'PRESS ENTER TO START', W / 2, 630, {
-    s: 4,
-    color: blink ? '#ffb020' : '#ffd37a',
-    align: 'center',
-    shadow: '#4a2e00',
-  });
+  drawText(ctx, 'Up and down to choose   Enter to start   Left and right: difficulty', W / 2, 580, { s: 2.4, color: '#6f7f9c', align: 'center' });
+  const blink = Math.floor(nowMs / 600) % 2;
+  drawText(ctx, index === 0 ? 'Press Enter to learn' : 'Press Enter to survive', W / 2, 640, { s: 3.4, color: blink ? '#ffb020' : '#ffd37a', align: 'center' });
 }
 
 /** Pause screen shown when the window loses focus. */

@@ -2,6 +2,8 @@ import { CONFIG } from '../config.js';
 import { litIds, nextKeys } from '../core/matcher.js';
 import { createCodeSprites } from './characters.js';
 import { clampToField, layoutBadges } from './badgeLayout.js';
+import { lessonResult, lessonTargets } from '../game/lesson.js';
+import { LESSON_BOTTOM_Y, drawLessonBottom, drawLessonTop } from './lessonScreens.js';
 import { drawGround } from './ground.js';
 import { drawText, pixelPanel, textWidth } from './pixel.js';
 import { BOTTOM_Y, TOP_H, chip, drawBufferPanel, drawOverdrive, drawPerimeter, drawTopBar } from './hud.js';
@@ -17,7 +19,7 @@ function badgeWidth(word, nextLetter) {
 }
 
 function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
-  const w = badgeWidth(word, nextLetter) + (gold ? 40 : 0);
+  const w = badgeWidth(word.toLowerCase(), nextLetter) + (gold ? 40 : 0);
   const h = BADGE_H;
   pixelPanel(ctx, x - w / 2, y - h / 2, w, h, {
     fill: '#0a0e17',
@@ -25,8 +27,9 @@ function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
     u: 3,
   });
   const startX = x - w / 2 + 12;
-  const typed = word.slice(0, typedLen);
-  const rest = word.slice(typedLen);
+  const shown = word.toLowerCase();
+  const typed = shown.slice(0, typedLen);
+  const rest = shown.slice(typedLen);
   drawText(ctx, typed, startX, y, { s: 3, color: TYPED, baseline: 'middle' });
   drawText(ctx, rest, startX + textWidth(typed, 3), y, { s: 3, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
   if (gold) drawText(ctx, '2X', x - w / 2 + w - (nextLetter ? 58 : 30), y, { s: 3, color: '#ffc933', baseline: 'middle' });
@@ -90,14 +93,14 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
     sprites.draw(ctx, z.type, { x: z.x, y: z.y, facing: face, frame: Math.floor(nowMs / 220 + z.id) % 2, lit: isLit, gold: !!z.gold, pop: Math.max(0, 1 - (nowMs - (z.hitAtMs ?? -1e9)) / 180) });
   }
 
-  const field = { left: 16, right: CONFIG.width - 16, top: TOP_H + 8, bottom: BOTTOM_Y - 8 };
+  const field = { left: 16, right: CONFIG.width - 16, top: TOP_H + 8, bottom: (state.lesson ? LESSON_BOTTOM_Y : BOTTOM_Y) - 8 };
   const items = state.zombies.map((z) =>
     clampToField(
       {
         id: z.id,
         x: z.x,
         y: z.y - (HALF[z.type] ?? 24) - 22,
-        w: badgeWidth(z.word, nextMap.get(z.id)) + (z.gold ? 30 : 0),
+        w: badgeWidth(z.word, nextMap.get(z.id)) + (z.gold ? 40 : 0),
         h: BADGE_H,
       },
       field,
@@ -111,12 +114,21 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   }
 
   // slim HUD strips: zombies pass under them, so the text stays clean
+  const bottomY = state.lesson ? LESSON_BOTTOM_Y : BOTTOM_Y;
   ctx.fillStyle = '#0b1019';
   ctx.fillRect(0, 0, CONFIG.width, TOP_H);
-  ctx.fillRect(0, BOTTOM_Y, CONFIG.width, CONFIG.height - BOTTOM_Y);
   ctx.fillStyle = '#1b2742';
   ctx.fillRect(0, TOP_H, CONFIG.width, 2);
-  ctx.fillRect(0, BOTTOM_Y - 2, CONFIG.width, 2);
+  if (state.lesson) {
+    drawLessonTop(ctx, state, lessonResult(state, false));
+    drawPerimeter(ctx, state);
+    drawLessonBottom(ctx, state, lessonTargets(state, CONFIG.turret), nowMs);
+    return;
+  }
+  ctx.fillStyle = '#0b1019';
+  ctx.fillRect(0, bottomY, CONFIG.width, CONFIG.height - bottomY);
+  ctx.fillStyle = '#1b2742';
+  ctx.fillRect(0, bottomY - 2, CONFIG.width, 2);
   drawPerimeter(ctx, state);
   drawTopBar(ctx, state);
   drawOverdrive(ctx, state, nowMs);
