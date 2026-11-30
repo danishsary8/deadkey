@@ -62,3 +62,11 @@ Not in v1. Keep v1 ready for it:
 - A future language pack = { words by tier, keyMap (physical `event.code` -> unit), keyLabel }. Use `event.code` so it works on any OS layout.
 - Khmer clusters (subscripts, vowels) mean a word is a sequence of key units, not a string of letters; the prefix-fork matcher already works on sequences, so only generator/word data and rendering (Khmer font, key labels) change.
 - Needs: a vetted Khmer word list by difficulty (native speaker review), a Khmer font, and the on-screen keyboard map in the run report.
+
+
+## Status: ALL 19 TASKS COMPLETE (2026-11-30)
+- 132 tests pass (`npm test`). Browser smoke test passed (menu, play, mutation screen). Playable build: https://claude.ai/artifact/Qd5VLV2UNJRPZLL8SPnLXw
+- Difficulty (bot sim, tools/bot.js): 25 WPM hits a wall near wave 7, 40 WPM ~12, 55 WPM ~15, 70 WPM ~20.
+- NOT done yet: human playtest notes (slow + fast typist), Netlify deploy (needs user approval), final independent review by a fresh reviewer (only a self-review was done).
+- Controls: Enter start/restart/resume, Space overdrive, Esc/Backspace clear buffer, F2 sound.
+- Open decisions: final game name, sound default, run end condition, sprite art source, Khmer mode.
