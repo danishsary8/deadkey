@@ -10,7 +10,7 @@ import { BOTTOM_Y, TOP_H, chip, drawBufferPanel, drawOverdrive, drawPerimeter, d
 
 const TYPED = '#39ff88';
 const UNTYPED = '#e8f1ff';
-const HALF = { walker: 32, runner: 24, brute: 40, bomber: 32 };
+const HALF = { walker: 32, runner: 24, brute: 40, bomber: 32, boss: 78 };
 
 const BADGE_H = 38;
 let soldierY = CONFIG.turret.y; // render-only: the soldier glides between lanes
@@ -20,8 +20,9 @@ function badgeWidth(word, nextLetter) {
   return textWidth(word, 3) + 24 + (nextLetter ? 30 : 0);
 }
 
-function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold, danger = 0) {
-  const w = badgeWidth(word.toLowerCase(), nextLetter) + (gold ? 40 : 0);
+function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold, danger = 0, armor = null) {
+  const pips = armor ? armor.max * 12 + 8 : 0;
+  const w = badgeWidth(word.toLowerCase(), nextLetter) + (gold ? 40 : 0) + pips;
   const h = BADGE_H;
   // danger (0..1): this zombie reaches the wall within about two seconds, so the badge turns red and pulses
   pixelPanel(ctx, x - w / 2, y - h / 2, w, h, {
@@ -37,6 +38,14 @@ function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold, danger = 
   drawText(ctx, rest, startX + textWidth(typed, 3), y, { s: 3, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
   if (gold) drawText(ctx, '2X', startX + textWidth(shown, 3) + 12, y, { s: 3, color: '#ffc933', baseline: 'middle' });
   if (nextLetter) chip(ctx, x + w / 2 - 20, y, nextLetter);
+  if (armor) {
+    // armour pieces left: filled red, broken: dark
+    const px0 = startX + textWidth(shown, 3) + 10;
+    for (let i = 0; i < armor.max; i++) {
+      ctx.fillStyle = i < armor.left ? '#ff3b5c' : '#2a3550';
+      ctx.fillRect(px0 + i * 12, y - 5, 8, 10);
+    }
+  }
 }
 
 /** 0 when a zombie is far from the wall; pulses between 0.4 and 1 once it is under two seconds away. */
@@ -120,7 +129,7 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
         id: z.id,
         x: z.x,
         y: z.y - (HALF[z.type] ?? 24) - 22,
-        w: badgeWidth(z.word, nextMap.get(z.id)) + (z.gold ? 40 : 0),
+        w: badgeWidth(z.word, nextMap.get(z.id)) + (z.gold ? 40 : 0) + (z.armorMax ? z.armorMax * 12 + 8 : 0),
         h: BADGE_H,
       },
       field,
@@ -130,7 +139,7 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   for (const z of state.zombies) {
     const p = spots.get(z.id);
     const isLit = litSet.has(z.id);
-    drawBadge(ctx, p.x, p.y, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id), !!z.gold, dangerLevel(z, nowMs));
+    drawBadge(ctx, p.x, p.y, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id), !!z.gold, dangerLevel(z, nowMs), z.armorMax ? { left: z.armor, max: z.armorMax } : null);
   }
 
   // slim HUD strips: zombies pass under them, so the text stays clean

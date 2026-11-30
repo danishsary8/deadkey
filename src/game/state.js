@@ -147,6 +147,14 @@ export function applyKey(state, key, nowMs) {
       }
       if (best) best.o.knockback += CONFIG.knockbackPerHit * 3 * (1 - ENEMY_TYPES[best.o.type].knockbackResist);
     }
+    if (dead.phrase?.length) {
+      // a boss: this word breaks one armour piece, then the next word of its phrase appears
+      dead.word = dead.phrase.shift();
+      dead.armor -= 1;
+      dead.knockback += CONFIG.knockbackPerHit * 4;
+      dead.hitAtMs = nowMs;
+      return { kind: 'armor', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gain, left: dead.armor };
+    }
     if (dead.type === 'bomber') {
       return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, gain, blastIds: explodeBomber(state, r.id) };
     }

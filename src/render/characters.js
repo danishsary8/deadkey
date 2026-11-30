@@ -31,7 +31,8 @@ export function createCodeSprites() {
   return {
     /** Draws one character centred at (x, y); flips to look toward `facing`. */
     draw(ctx, kind, { x, y, facing, frame, lit, gold, pop = 0 }) {
-      const spec = SPRITES[kind] ?? SPRITES.walker;
+      // the boss is a brute drawn twice as big
+      const spec = kind === 'boss' ? { ...SPRITES.brute, ps: SPRITES.brute.ps * 2 } : SPRITES[kind] ?? SPRITES.walker;
       const rows = spec.frames[frame % spec.frames.length];
       const h = rows.length * spec.ps;
       const w = rows[0].length * spec.ps;

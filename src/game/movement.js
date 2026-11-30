@@ -52,8 +52,9 @@ export function stepZombies(state, dtSec) {
   }
 
   for (const id of breached) {
+    const z = state.zombies.find((q) => q.id === id);
     removeZombie(state, id);
-    state.perimeter = Math.max(0, state.perimeter - 1);
+    state.perimeter = Math.max(0, state.perimeter - (ENEMY_TYPES[z.type].breachCost ?? 1));
   }
   if (state.perimeter === 0) state.over = true;
   return { breached };

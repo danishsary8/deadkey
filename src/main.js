@@ -26,6 +26,7 @@ import { drawText, textWidth } from './render/pixel.js';
 import { drawHowTo } from './render/howto.js';
 import { buttonAt, buttonsFor, drawButtons } from './render/buttons.js';
 import { HOWTO_PAGES, streakCallout } from './core/howto.js';
+import { isBossWave } from './data/bosses.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -79,7 +80,8 @@ let trauma = 0;
 let hitStopUntil = 0; // real-time ms: a tiny freeze on kills (game-feel hit-stop)
 let reduceFx = false;
 const audio = createAudio();
-const KILL_COLOR = { walker: '#3ddc84', runner: '#ff3b5c', brute: '#8fa0ba', bomber: '#ff9f1a' };
+const KILL_COLOR = { walker: '#3ddc84', runner: '#ff3b5c', brute: '#8fa0ba', bomber: '#ff9f1a', boss: '#ff3b5c' };
+let bannerUntil = 0; // real-time ms while the BOSS WAVE banner shows
 
 function freshSurvival() {
   state = newRun();
@@ -388,7 +390,19 @@ function onTypingResult(res) {
     else if (res.kind === 'typo') {
       audio.typo();
       trauma = Math.min(1, trauma + 0.2);
+    } else if (res.kind === 'armor') {
+      // a boss loses one armour piece
+      particles.push(...spawnBurst(rng, res.at.x, res.at.y, '#ff3b5c', 28, 320));
+      particles.push(floatText(res.at.x, res.at.y - 90, res.left === 1 ? 'Last word!' : `Armour ${res.left} left`, '#ffd37a'));
+      hitStopUntil = performance.now() + (reduceFx ? 0 : 90);
+      audio.explosion();
+      trauma = Math.min(1, trauma + 0.45);
     } else if (res.kind === 'kill') {
+      if (res.type === 'boss') {
+        particles.push(...spawnBurst(rng, res.at.x, res.at.y, '#ffc933', 90, 600));
+        particles.push({ ...floatText(res.at.x, res.at.y - 110, 'BOSS DOWN!', '#ffc933'), big: true, life: 1.6, vy: -30 });
+        trauma = 1;
+      }
       const color = res.gold ? '#ffc933' : KILL_COLOR[res.type] ?? '#fff';
       particles.push(...spawnBurst(rng, res.at.x, res.at.y, color, res.blastIds ? 36 : 16, res.blastIds ? 420 : 240));
       particles.push(floatText(res.at.x, res.at.y - 30, `+${res.gain ?? 0}`, res.gold ? '#ffc933' : '#e8f1ff'));
@@ -469,6 +483,7 @@ startLoop({
         flow.send('waveClear');
       }
     }
+    if (ev === 'waveStart' && isBossWave(director.wave)) bannerUntil = performance.now() + 2600;
     if (ev === 'waveStart') {
       onWaveStart(state);
       state.weakKeys = weakKeys(profile);
@@ -535,9 +550,21 @@ function drawScreen() {
       if (hint) drawText(ctx, hint, CONFIG.width / 2, CONFIG.height - 12, { baseline: 'middle', s: textWidth(hint, 2.6) <= 1200 ? 2.6 : 2, color: '#ffd37a', align: 'center' });
     }
     if (flow.state === 'playing' && state.readyMs > 0) drawCountdown(state.readyMs);
+    if (flow.state === 'playing' && !state.lesson && t < bannerUntil) drawBossBanner(bannerUntil - t);
     if (flow.state === 'paused') drawPause(ctx);
     if (flow.state === 'upgrade') drawUpgradeScreen(ctx, pick, state.wave, performance.now(), hoverCard('upgrade'));
     if (flow.state === 'report') drawReportScreen(ctx, report);
+}
+
+/** Red BOSS WAVE warning across the field when a boss wave starts. */
+function drawBossBanner(msLeft) {
+  const cx = (CONFIG.breachX + CONFIG.width) / 2;
+  ctx.globalAlpha = Math.min(1, msLeft / 400);
+  ctx.fillStyle = 'rgba(60,8,20,0.75)';
+  ctx.fillRect(CONFIG.breachX, CONFIG.turret.y - 70, CONFIG.width - CONFIG.breachX, 120);
+  drawText(ctx, 'BOSS WAVE', cx, CONFIG.turret.y - 22, { s: 8, color: '#ff3b5c', align: 'center', baseline: 'middle', shadow: '#05070d' });
+  drawText(ctx, 'Type its words one by one to break the armour', cx, CONFIG.turret.y + 30, { s: 2.6, color: '#ffd0d8', align: 'center', baseline: 'middle' });
+  ctx.globalAlpha = 1;
 }
 
 /** Big 3-2-1 in the middle of the field before zombies start moving. */

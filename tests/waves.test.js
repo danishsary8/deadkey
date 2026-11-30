@@ -18,10 +18,14 @@ test('wave composition introduces enemy types in the designed order', () => {
   assert.ok(waveSpec(4).mix.brute > 0);
 });
 
-test('mix always sums to count; count never shrinks; spawn interval never grows or drops below 900 ms', () => {
+test('mix always sums to count; count never shrinks (boss waves aside); spawn interval never grows or drops below 900 ms', () => {
   let prev = waveSpec(1);
   for (let w = 1; w <= 15; w++) {
     const s = waveSpec(w);
+    if (s.mix.boss) {
+      assert.equal(sum(s.mix), s.count, `boss wave ${w}`);
+      continue; // boss waves trade half the escorts for a boss
+    }
     assert.equal(sum(s.mix), s.count, `wave ${w}`);
     assert.ok(s.mix.walker >= 1, `wave ${w} keeps at least one walker`);
     assert.ok(s.count >= prev.count);
@@ -102,8 +106,11 @@ test('wave picker hands out generated words per type, all prefix-free', () => {
     const spec = waveSpec(w);
     const pick = createWavePicker(createRng(w), spec, w);
     const words = [];
-    for (const [type, n] of Object.entries(spec.mix)) for (let i = 0; i < n; i++) words.push(pick(null, type, []));
-    assert.equal(words.length, spec.count);
+    for (const [type, n] of Object.entries(spec.mix)) for (let i = 0; i < n; i++) {
+      const p = pick(null, type, []);
+      words.push(...(typeof p === 'string' ? [p] : [p.word, ...p.phrase]));
+    }
+    assert.ok(words.length >= spec.count);
     assert.ok(words.every((x) => typeof x === 'string'));
     for (let i = 0; i < words.length; i++)
       for (let j = i + 1; j < words.length; j++) assert.ok(!words[i].startsWith(words[j]) && !words[j].startsWith(words[i]));
