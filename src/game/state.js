@@ -5,6 +5,7 @@ import { pressure, rollingWpm } from '../core/difficulty.js';
 import { createProfile, recordKey } from '../core/training.js';
 import { hasMutation } from '../core/mutations.js';
 import { ENEMY_TYPES, explodeBomber } from './enemies.js';
+import { fireOverdrive } from './overdrive.js';
 
 /** Creates a fresh game state. Zombies are { id, word, x, y, vx, vy, type, knockback }. */
 export function createState() {
@@ -23,6 +24,8 @@ export function createState() {
     pressure: 1,
     wave: 1,
     mutations: [],
+    streak: 0,
+    overdriveReady: false,
     profile: null,
     runProfile: createProfile(),
     peakWpm: 0,
@@ -33,6 +36,12 @@ export function createState() {
     lastKeyAtMs: null,
     jamGuardReady: false,
   };
+}
+
+/** Counts a correct key toward overdrive. */
+function bumpStreak(state) {
+  state.streak += 1;
+  if (state.streak >= CONFIG.overdriveKeys) state.overdriveReady = true;
 }
 
 /** Clears the typed buffer with no penalty. */
@@ -58,6 +67,11 @@ export function applyKey(state, key, nowMs) {
   if (key === 'Escape' || key === 'Backspace') {
     clearBuffer(state);
     return { kind: 'cleared' };
+  }
+  if (key === ' ') {
+    if (!state.overdriveReady) return { kind: 'ignore' };
+    fireOverdrive(state);
+    return { kind: 'overdrive' };
   }
   if (normalizeKey(key) === null) return { kind: 'ignore' };
   if (nowMs < state.jamUntilMs) return { kind: 'jammed' };
@@ -85,6 +99,7 @@ export function applyKey(state, key, nowMs) {
 
   if (r.kind === 'advance') {
     state.stats.correct += 1;
+    bumpStreak(state);
     state.buffer = r.buffer;
     for (const z of state.zombies) {
       if (r.litIds.includes(z.id)) {
@@ -97,6 +112,7 @@ export function applyKey(state, key, nowMs) {
 
   if (r.kind === 'kill') {
     state.stats.correct += 1;
+    bumpStreak(state);
     state.buffer = '';
     state.combo += 1;
     const dead = state.zombies.find((z) => z.id === r.id);
@@ -127,6 +143,7 @@ export function applyKey(state, key, nowMs) {
 
   // A wrong key never throws away typed progress: the player just retypes the right letter.
   state.combo = 0;
+  state.streak = 0;
   state.lastTypo = { key: normalizeKey(key), atMs: nowMs };
   if (state.jamGuardReady) state.jamGuardReady = false;
   else state.jamUntilMs = nowMs + CONFIG.jamMs;

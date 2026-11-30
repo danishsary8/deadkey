@@ -112,3 +112,26 @@ export function drawTopBar(ctx, state) {
   ctx.fillStyle = '#22e6ff';
   ctx.fillRect(24, 66, bw * Math.min(1, Math.max(0, state.waveProgress ?? 0)), 6);
 }
+
+/** Overdrive charge: fills as correct keys chain; flashes when ready to fire with Space. */
+export function drawOverdrive(ctx, state, nowMs) {
+  const w = 220;
+  const x = 24;
+  const y = CONFIG.height - 44;
+  const k = Math.min(1, state.streak / CONFIG.overdriveKeys);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `500 11px ${MONO}`;
+  ctx.fillStyle = '#8fa0ba';
+  ctx.fillText(state.overdriveReady ? 'OVERDRIVE READY' : 'OVERDRIVE', x, y - 8);
+  ctx.fillStyle = '#2a3550';
+  ctx.fillRect(x, y, w, 12);
+  const pulse = state.overdriveReady && Math.floor(nowMs / 200) % 2;
+  ctx.fillStyle = state.overdriveReady ? (pulse ? '#ffe28a' : '#ffb020') : '#22e6ff';
+  ctx.fillRect(x, y, w * k, 12);
+  if (state.overdriveReady) {
+    ctx.fillStyle = '#ffb020';
+    ctx.font = `700 13px ${MONO}`;
+    ctx.fillText('PRESS SPACE', x + w + 12, y + 11);
+  }
+}

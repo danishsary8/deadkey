@@ -2,7 +2,7 @@ import { CONFIG } from '../config.js';
 import { litIds, nextKeys } from '../core/matcher.js';
 import { createCodeSprites } from './characters.js';
 import { layoutBadges } from './badgeLayout.js';
-import { chip, drawBufferPanel, drawPerimeter, drawTopBar } from './hud.js';
+import { chip, drawBufferPanel, drawOverdrive, drawPerimeter, drawTopBar } from './hud.js';
 
 const MONO = '"JetBrains Mono", monospace';
 const TYPED = '#39ff88';
@@ -119,5 +119,6 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
 
   drawPerimeter(ctx, state);
   drawTopBar(ctx, state);
+  drawOverdrive(ctx, state, nowMs);
   drawBufferPanel(ctx, state, lit, nextMap, words, nowMs);
 }

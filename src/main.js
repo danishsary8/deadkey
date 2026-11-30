@@ -4,6 +4,8 @@ import { applyKey, createState } from './game/state.js';
 import { stepZombies } from './game/movement.js';
 import { separate } from './game/separation.js';
 import { createWaveDirector, createWavePicker } from './game/waves.js';
+import { createFlow, tickRun } from './game/flow.js';
+import { drawMenu, drawPause } from './render/overlays.js';
 import { createRng } from './core/rng.js';
 import { drawFrame } from './render/renderer.js';
 import { drawReportScreen } from './render/reportScreen.js';
@@ -53,23 +55,38 @@ function restart() {
   pick = null;
   report = null;
   overAt = 0;
+  flow.send('again');
   director = createWaveDirector({ rng, makePicker });
 }
 let pick = null;
+const flow = createFlow();
 
 attachInput(window, (key) => {
-  if (pick) {
+  if (flow.state === 'menu') {
+    if (key === 'Enter') flow.send('start');
+    return;
+  }
+  if (flow.state === 'paused') {
+    if (key === 'Enter') flow.send('focus');
+    return;
+  }
+  if (flow.state === 'upgrade') {
     const chosen = pickKey(pick, key);
     if (chosen) {
       applyMutation(state, chosen);
       pick = null;
+      flow.send('picked');
     }
     return;
   }
-  if (state.perimeter > 0) {
+  if (flow.state === 'playing') {
     const before = state.score;
     const res = applyKey(state, key, performance.now());
-    if (res.kind === 'advance') audio.key(state.buffer.length - 1);
+    if (res.kind === 'overdrive') {
+      audio.explosion();
+      trauma = 1;
+      particles.push(...spawnBurst(rng, CONFIG.turret.x, CONFIG.turret.y, '#ffb020', 60, 520));
+    } else if (res.kind === 'advance') audio.key(state.buffer.length - 1);
     else if (res.kind === 'typo') {
       audio.typo();
       trauma = Math.min(1, trauma + 0.2);
@@ -86,14 +103,15 @@ attachInput(window, (key) => {
       }
     }
   }
-  if (state.perimeter <= 0 && report && key === 'Enter' && performance.now() - overAt > REPORT_LOCK_MS) restart();
+  if (flow.state === 'report' && key === 'Enter' && performance.now() - overAt > REPORT_LOCK_MS) restart();
 });
 
 startLoop({
   update(dt) {
     particles = stepParticles(particles, dt);
     trauma = decayTrauma(trauma, dt);
-    if (state.perimeter <= 0) {
+    if (flow.state === 'playing' && state.perimeter <= 0) {
+      flow.send('over');
       if (!overAt) {
         overAt = performance.now();
         saveProfile(storage, profile);
@@ -112,13 +130,15 @@ startLoop({
       }
       return;
     }
-    if (pick) return;
-    state.runMs += dt * 1000;
+    if (!tickRun(flow, state, dt * 1000)) return;
     const ev = director.update(dt * 1000, state).event;
     if (ev === 'waveClear') {
       saveProfile(storage, profile);
       const offers = offerMutations(rng, state.mutations);
-      if (offers.length) pick = createPick(offers);
+      if (offers.length) {
+        pick = createPick(offers);
+        flow.send('waveClear');
+      }
     }
     if (ev === 'waveStart') {
       onWaveStart(state);
@@ -146,8 +166,10 @@ startLoop({
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(`F2  SOUND ${audio.muted ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 14);
-    if (pick) drawUpgradeScreen(ctx, pick, state.wave, performance.now());
-    if (report) drawReportScreen(ctx, report);
+    if (flow.state === 'menu') drawMenu(ctx, performance.now());
+    if (flow.state === 'paused') drawPause(ctx);
+    if (flow.state === 'upgrade') drawUpgradeScreen(ctx, pick, state.wave, performance.now());
+    if (flow.state === 'report') drawReportScreen(ctx, report);
   },
 });
 
@@ -157,4 +179,13 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     audio.setMuted(!audio.muted);
   }
+});
+
+// Pause when the window loses focus or the tab is hidden; resume with Enter or a click.
+window.addEventListener('blur', () => flow.send('blur'));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flow.send('blur');
+});
+canvas.addEventListener('click', () => {
+  if (flow.state === 'paused') flow.send('focus');
 });
