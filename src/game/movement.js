@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { removeZombie } from './state.js';
 import { ENEMY_TYPES } from './enemies.js';
+import { speedMultiplier } from '../core/mutations.js';
 
 /** Walking speed in px/s for an enemy type. */
 export function speedFor(type) {
@@ -25,7 +26,7 @@ export function stepZombies(state, dtSec) {
     const dist = Math.hypot(dx, dy) || 1;
     const ux = dx / dist;
     const uy = dy / dist;
-    const speed = speedFor(z.type);
+    const speed = speedFor(z.type) * speedMultiplier(state, z);
     z.vx = ux * speed;
     z.vy = uy * speed;
 

@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { normalizeKey, resolveKey, revalidateBuffer } from '../core/matcher.js';
 import { wordScore } from '../core/scoring.js';
+import { hasMutation } from '../core/mutations.js';
 import { ENEMY_TYPES, explodeBomber } from './enemies.js';
 
 /** Creates a fresh game state. Zombies are { id, word, x, y, vx, vy, type, knockback }. */
@@ -19,6 +20,8 @@ export function createState() {
     runMs: 0,
     pressure: 1,
     wave: 1,
+    mutations: [],
+    jamGuardReady: false,
   };
 }
 
@@ -57,7 +60,8 @@ export function applyKey(state, key, nowMs) {
     state.buffer = r.buffer;
     for (const z of state.zombies) {
       if (r.litIds.includes(z.id)) {
-        z.knockback += CONFIG.knockbackPerHit * (1 - ENEMY_TYPES[z.type].knockbackResist);
+        const boost = hasMutation(state, 'overclock') && state.combo >= 10 ? 2 : 1;
+        z.knockback += CONFIG.knockbackPerHit * boost * (1 - ENEMY_TYPES[z.type].knockbackResist);
       }
     }
     return { kind: 'advance', hitIds: r.litIds };
@@ -68,7 +72,17 @@ export function applyKey(state, key, nowMs) {
     state.buffer = '';
     state.combo += 1;
     const dead = state.zombies.find((z) => z.id === r.id);
-    state.score += wordScore({ length: dead.word.length, combo: state.combo, gold: !!dead.gold, pressure: state.pressure });
+    const longShot = hasMutation(state, 'longShot') && dead.word.length >= 8 ? 3 : 1;
+    state.score += longShot * wordScore({ length: dead.word.length, combo: state.combo, gold: !!dead.gold, pressure: state.pressure });
+    if (hasMutation(state, 'chainArc')) {
+      let best = null;
+      for (const o of state.zombies) {
+        if (o.id === dead.id) continue;
+        const d = Math.hypot(o.x - dead.x, o.y - dead.y);
+        if (!best || d < best.d) best = { o, d };
+      }
+      if (best) best.o.knockback += CONFIG.knockbackPerHit * 3 * (1 - ENEMY_TYPES[best.o.type].knockbackResist);
+    }
     if (dead.type === 'bomber') {
       return { kind: 'kill', killedId: r.id, blastIds: explodeBomber(state, r.id) };
     }
@@ -79,6 +93,7 @@ export function applyKey(state, key, nowMs) {
   // A wrong key never throws away typed progress: the player just retypes the right letter.
   state.combo = 0;
   state.lastTypo = { key: normalizeKey(key), atMs: nowMs };
-  state.jamUntilMs = nowMs + CONFIG.jamMs;
+  if (state.jamGuardReady) state.jamGuardReady = false;
+  else state.jamUntilMs = nowMs + CONFIG.jamMs;
   return { kind: 'typo' };
 }

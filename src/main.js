@@ -6,6 +6,8 @@ import { separate } from './game/separation.js';
 import { createWaveDirector, createWavePicker } from './game/waves.js';
 import { createRng } from './core/rng.js';
 import { drawFrame } from './render/renderer.js';
+import { drawUpgradeScreen } from './render/upgradeScreen.js';
+import { applyMagnet, applyMutation, createPick, offerMutations, onWaveStart, pickKey } from './core/mutations.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -17,8 +19,17 @@ const rng = createRng(Date.now());
 let state = createState();
 let director = createWaveDirector({ rng, makePicker: createWavePicker });
 let overAt = 0;
+let pick = null;
 
 attachInput(window, (key) => {
+  if (pick) {
+    const chosen = pickKey(pick, key);
+    if (chosen) {
+      applyMutation(state, chosen);
+      pick = null;
+    }
+    return;
+  }
   if (state.perimeter > 0) applyKey(state, key, performance.now());
 });
 
@@ -28,13 +39,21 @@ startLoop({
       if (!overAt) overAt = performance.now();
       if (performance.now() - overAt > RESTART_AFTER_MS) {
         state = createState();
+        pick = null;
         director = createWaveDirector({ rng, makePicker: createWavePicker });
         overAt = 0;
       }
       return;
     }
+    if (pick) return;
     state.runMs += dt * 1000;
-    director.update(dt * 1000, state);
+    const ev = director.update(dt * 1000, state).event;
+    if (ev === 'waveClear') {
+      const offers = offerMutations(rng, state.mutations);
+      if (offers.length) pick = createPick(offers);
+    }
+    if (ev === 'waveStart') onWaveStart(state);
+    applyMagnet(state, dt);
     state.wave = director.wave;
     state.waveProgress = director.phase === 'breathing' ? 1 : (director.runner.spawned - state.zombies.length) / Math.max(1, director.runner.total);
     stepZombies(state, dt);
@@ -42,6 +61,7 @@ startLoop({
   },
   render() {
     drawFrame(ctx, state, performance.now());
+    if (pick) drawUpgradeScreen(ctx, pick, state.wave, performance.now());
     if (state.perimeter <= 0) {
       ctx.fillStyle = 'rgba(10,14,23,0.7)';
       ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
