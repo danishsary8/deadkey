@@ -10,7 +10,7 @@
   "description": "DEADKEY: a zombie typing game that teaches touch typing. Plain JavaScript + HTML5 canvas, no dependencies.",
   "author": "Sary Danish",
   "license": "MIT",
-  "homepage": "https://deadkey.netlify.app",
+  "homepage": "https://deadkey-game.netlify.app",
   "repository": {
     "type": "git",
     "url": "https://github.com/danishsary8/deadkey.git"

@@ -100,4 +100,4 @@ Not in v1. Keep v1 ready for it:
 - Branch is now `main` (build merged). Commits authored as Sary Danish (GitHub no-reply email).
 - Added LICENSE (MIT), netlify.toml (static, publish "."), GitHub Actions test workflow, favicon, meta/Open Graph tags, new screenshots, portfolio README.
 - AI working notes moved to docs/dev/ (CLAUDE.md, HANDOFF.md). In Claude Code, copy docs/dev/CLAUDE.md to the repo root (or point the session at it) to load it automatically.
-- Live: https://deadkey.netlify.app  Repo: https://github.com/danishsary8/deadkey
+- Live: https://deadkey-game.netlify.app  Repo: https://github.com/danishsary8/deadkey
