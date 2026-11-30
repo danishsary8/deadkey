@@ -29,12 +29,12 @@ test('picking by typing resolves to the typed mutation', () => {
 test('slowField: zombie inside the zone moves 0.7x as far as one outside', () => {
   const s = createState();
   applyMutation(s, 'slowField');
-  s.zombies.push(z(1, 'AAAA', CONFIG.turret.x + 350, CONFIG.turret.y), z(2, 'BBBB', CONFIG.turret.x + 700, CONFIG.turret.y));
+  s.zombies.push(z(1, 'AAAA', CONFIG.turret.x + 280, CONFIG.turret.y), z(2, 'BBBB', CONFIG.turret.x + 600, CONFIG.turret.y));
   stepZombies(s, 0.5);
-  const near = 350 - (s.zombies.find((q) => q.id === 1).x - CONFIG.turret.x);
-  const far = 700 - (s.zombies.find((q) => q.id === 2).x - CONFIG.turret.x);
+  const near = 280 - (s.zombies.find((q) => q.id === 1).x - CONFIG.turret.x);
+  const far = 600 - (s.zombies.find((q) => q.id === 2).x - CONFIG.turret.x);
   assert.ok(Math.abs(near / far - 0.7) < 0.01);
-  assert.equal(speedMultiplier(createState(), z(3, 'CCCC', CONFIG.turret.x + 350, CONFIG.turret.y)), 1);
+  assert.equal(speedMultiplier(createState(), z(3, 'CCCC', CONFIG.turret.x + 280, CONFIG.turret.y)), 1);
 });
 
 test('longShot triples score for words of 8+ letters', () => {

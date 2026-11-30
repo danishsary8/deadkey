@@ -21,7 +21,7 @@ test('spawnPosition places zombies exactly spawnRadius from the turret at any an
     const p = spawnPosition(createRng(seed), CONFIG.turret, CONFIG.spawnRadius);
     const dx = p.x - CONFIG.turret.x;
     const dy = p.y - CONFIG.turret.y;
-    assert.ok(Math.abs(Math.hypot(dx, dy) - 740) < 1e-6);
+    assert.ok(Math.abs(Math.hypot(dx, dy) - CONFIG.spawnRadius) < 1e-6);
     quadrants.add(`${dx >= 0}${dy >= 0}`);
   }
   assert.equal(quadrants.size, 4);

@@ -60,7 +60,7 @@ test('isWaveClear is false while a zombie lives or spawning continues, true when
 test('perimeter reaching zero ends the run', () => {
   const state = createState();
   state.perimeter = 1;
-  state.zombies.push({ id: 1, word: 'BRAIN', x: CONFIG.turret.x + 289, y: CONFIG.turret.y, vx: 0, vy: 0, type: 'walker', knockback: 0 });
+  state.zombies.push({ id: 1, word: 'BRAIN', x: CONFIG.turret.x + CONFIG.breachRadius - 1, y: CONFIG.turret.y, vx: 0, vy: 0, type: 'walker', knockback: 0 });
   assert.equal(state.over, false);
   stepZombies(state, 1 / 60);
   assert.equal(state.perimeter, 0);

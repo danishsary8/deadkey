@@ -22,7 +22,7 @@ test('a zombie outside the breach line moves toward the turret by speed * dt', (
 
 test('a zombie crossing the breach line costs one perimeter point and is removed', () => {
   const s = createState();
-  const z = zombieAt(s, 289);
+  const z = zombieAt(s, CONFIG.breachRadius - 1);
   const r = stepZombies(s, 1 / 60);
   assert.deepEqual(r.breached, [z.id]);
   assert.equal(s.perimeter, 9);

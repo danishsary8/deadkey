@@ -113,7 +113,7 @@ const PAINT = {
   },
 };
 
-const LOOK = { player: 20, walker: 20, runner: 14, brute: 32, bomber: 20 };
+const LOOK = { player: 28, walker: 20, runner: 14, brute: 32, bomber: 20 };
 
 export function createCodeSprites() {
   return {

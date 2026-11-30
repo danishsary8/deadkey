@@ -4,9 +4,9 @@ export const CONFIG = {
   width: 1280,
   height: 720,
   turret: { x: 640, y: 390 },
-  breachRadius: 290,
-  safeRadius: 96,
-  spawnRadius: 740,
+  breachRadius: 190,
+  safeRadius: 70,
+  spawnRadius: 640,
 
   // Input and combat (spec)
   jamMs: 250,
@@ -17,7 +17,7 @@ export const CONFIG = {
 
   // Tunables (designer's calls, adjust in Task 19)
   speedPerWave: 0.07,
-  slowFieldRadius: 420,
+  slowFieldRadius: 320,
   knockbackPerHit: 18,
   knockbackDecayMs: 400,
   bomberRadius: 140,
