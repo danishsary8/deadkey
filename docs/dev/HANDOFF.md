@@ -95,3 +95,9 @@ Not in v1. Keep v1 ready for it:
 - Fairness: per-mode `targetWpm` + `maxAlive`; `minTravelSec` speed cap; `repairWall` after each wave; 3-2-1 `readyMs` countdown (1.8 s start, 1.2 s after resume); hardcore wall 5; nightmare/hardcore toned down (bot: 70 wpm reaches wave ~12 on Nightmare, 90 wpm ~13 on Hardcore). Lessons always get the standard wall (bug fixed).
 - `src/render/buttons.js`: `buttonsFor(screen, info)` gives every screen clickable buttons (Back/Menu, Play, Hand guide, Retry, Next, Pause, Resume/Restart/Quit, Sound/Shake toggles); main.js `press(id)` handles both clicks and keyboard shortcuts.
 - Esc now opens the pause menu (Backspace clears typing). Esc/Enter are `preventDefault`ed: on claude.ai the host page otherwise steals keyboard focus on Esc. 193 tests pass.
+
+## Update 2026-11-30 (portfolio release)
+- Branch is now `main` (build merged). Commits authored as Sary Danish (GitHub no-reply email).
+- Added LICENSE (MIT), netlify.toml (static, publish "."), GitHub Actions test workflow, favicon, meta/Open Graph tags, new screenshots, portfolio README.
+- AI working notes moved to docs/dev/ (CLAUDE.md, HANDOFF.md). In Claude Code, copy docs/dev/CLAUDE.md to the repo root (or point the session at it) to load it automatically.
+- Live: https://deadkey.netlify.app  Repo: https://github.com/danishsary8/deadkey

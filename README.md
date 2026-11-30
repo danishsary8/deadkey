@@ -1,119 +1,95 @@
 # DEADKEY
 
-**A top-down zombie survival game where your keyboard is the weapon.**
-Type a zombie's word to kill it. Typing the first letters of a word *locks on to every zombie that shares them*, and your next key decides which one you finish. That fork is the whole game.
+**Learn to type by stopping zombies.** A browser typing game where every word you type is a shot, built from scratch with plain JavaScript and HTML5 canvas.
 
-Built from scratch with plain JavaScript and HTML5 canvas. No frameworks, no runtime dependencies, no image or audio files. Every character is drawn in code and every sound is synthesized.
+[![Play now](https://img.shields.io/badge/play-deadkey.netlify.app-22e6ff?style=for-the-badge)](https://deadkey.netlify.app)
+[![tests](https://github.com/danishsary8/deadkey/actions/workflows/test.yml/badge.svg)](https://github.com/danishsary8/deadkey/actions/workflows/test.yml)
+![dependencies](https://img.shields.io/badge/dependencies-0-39ff88)
+![license](https://img.shields.io/badge/license-MIT-ffd166)
 
-![Title screen with difficulty choice](docs/screenshots/menu.jpg)
+![Gameplay: typing "lo" locks on to the zombie whose word is "long"](docs/screenshots/gameplay.jpg)
 
-## Why it is different
+Zombies walk in from the right along five lanes, Plants vs. Zombies style. Type the word above a zombie to stop it. Every key you press **narrows the zombies whose word starts with what you typed**, and when two words share a beginning, your next letter decides which one you finish. That fork turns typing practice into a stream of small decisions.
 
-- **Prefix-fork combat.** Every keystroke narrows the set of zombies whose word starts with what you typed. Lit zombies get lasers and knockback; only finishing a word kills. Shared prefixes are generated on purpose, so every wave contains real decisions, not just fast typing.
-- **It trains you while you play.** The game tracks per-key speed and accuracy, finds your weak keys, and makes them appear more often as gold words worth double. After each run you get a keyboard map showing which keys were smooth, slower or weak, and how your speed changed.
-- **Fair for everyone.** Beginner, Normal and Hard modes, a short first-run tutorial, and adaptive pressure that follows your rolling WPM. A headless bot simulation verifies the difficulty curve (see below).
-- **Between-wave mutations.** You pick upgrades by *typing their name*: Chain Arc, Prefix Magnet, Overclock, Slow Field, Jam Guard, Long Shot.
+## Features
 
-| Gameplay | Mutation pick |
+- **Learn mode for beginners.** 12 short lessons teach the keyboard one row at a time, then words, forks and speed. Each lesson awards up to 3 stars for finishing, accuracy and speed, and unlocks the next.
+- **Animated hand guide.** Outline hands rest on A S D F and J K L ; and type a demo word, naming the finger for every key ("e: left middle finger, reach up"). During lessons the game names the finger for your next key.
+- **Survive mode with 7 difficulty levels**, from Chill (slow zombies, big wall) to Hardcore (every typo breaks the wall). Your best wave on each level is saved.
+- **Fair by design.** A 3-2-1 countdown, a speed cap that always leaves time to type the word at the level's target speed, a limit on zombies on screen, and one wall point repaired after every wave.
+- **Trains your weak keys.** The game measures per-key speed and accuracy, then shows your weakest keys more often as gold words worth double. The end-of-run report colours your keyboard by how each key went.
+- **Upgrades between waves.** Pick a mutation (Chain Arc, Prefix Magnet, Slow Field and more) by typing its name.
+- **Works with mouse or keyboard.** Every screen has clickable buttons with their keyboard shortcut shown; Esc opens a pause menu.
+- **No assets, no dependencies.** Every character is drawn in code and every sound is synthesized with Web Audio.
+
+| Learn mode | Hand guide |
 |---|---|
-| ![Gameplay](docs/screenshots/gameplay.jpg) | ![Mutations](docs/screenshots/mutations.jpg) |
+| ![A lesson with the on-screen keyboard and finger hint](docs/screenshots/lesson.jpg) | ![Animated hand-placement guide](docs/screenshots/hand-guide.jpg) |
+| **Title screen** | **Difficulty levels** |
+| ![Title screen](docs/screenshots/menu.jpg) | ![Seven difficulty levels](docs/screenshots/difficulty.jpg) |
 
-## Learn mode
-
-A guided course for beginners: 12 lessons that teach the keyboard row by row (home row, top row, bottom row), then short words, longer words, forks and speed. Each lesson shows an on-screen keyboard with finger colours, highlights the next key, and awards up to 3 stars (finish, 85% accuracy, 95% accuracy at the target WPM). Finish a lesson to unlock the next. Progress is saved in the browser.
-
-## How to play screen
-
-The title screen has a **How to play** page (shown automatically before the first lesson):
-1. **Hand guide:** an animated keyboard with ghost hands resting on A S D F and J K L ;. The fingers reach out and type DEADKEY, and each step names the finger to use (for example "e: left middle finger, reach up").
-2. **Rules:** six short cards covering typing words, forks, jams, the wall, Overdrive and clearing input.
-
-During lessons, the bottom bar names the finger for the next key. Streaks of correct keys get a cheer (Nice!, Great!, On fire!, ...).
-
-## Difficulty levels (Survive)
-
-| Level | Speed | Wall | Twist |
-|---|---|---|---|
-| Chill | x0.4 | 15 | Short easy words, no jam |
-| Beginner | x0.55 | 12 | Easy words, no jam |
-| Easy | x0.75 | 10 | Medium words, 150 ms jam |
-| Normal | x1 | 10 | The intended challenge |
-| Hard | x1.25 | 8 | Quick spawns, 300 ms jam |
-| Nightmare | x1.5 | 6 | Starts at wave 3, 400 ms jam |
-| Hardcore | x1.6 | 3 | Every typo also breaks the wall |
-
-Your best wave on each level is saved. Bot check (first wave a perfect typist loses half the wall): Chill 10 wpm ~14; Beginner 15 wpm ~13; Easy 25 wpm ~10; Normal 40 wpm ~12; Hard 55 wpm ~9; Nightmare 70 wpm ~7; Hardcore 70 wpm ~6.
-
-## Fair play rules
-
-- **3-2-1 countdown** before every run and lesson (and a short one after resuming), so nobody is caught cold.
-- **Fair speed cap:** a zombie never crosses the field faster than a typist at the level's target speed could read and type its word (`minTravelSec` in `src/game/movement.js`).
-- **Screen cap:** each level limits how many zombies can be alive at once (Chill 3 up to 7 on the top levels).
-- **Wall repair:** clearing a wave gives one wall point back.
-- **Lessons** always use the standard 10-point wall, whatever survival level was picked.
-
-## Play
-
-Open `index.html` through any static server, for example:
-
-```bash
-npx serve .      # or: python3 -m http.server
-```
+## Controls
 
 | Key | Action |
 |---|---|
 | Letters | Type zombie words |
 | Backspace | Clear what you typed |
-| Esc | Pause menu: Resume, Restart, Quit (every screen also has clickable Back / action buttons) |
-| Space | Fire OVERDRIVE (charges after 25 correct keys in a row) |
-| Enter | Start, resume, try again, play the selected lesson |
-| Arrow keys / 1 / 2 | Title screen: pick Learn or Survive, change difficulty; lesson map: move |
-| 1 / 2 / 3 or Left / Right | Pick difficulty on the title screen |
-| F2 | Sound on/off |
+| Space | Fire Overdrive (after 25 correct keys in a row) |
+| Esc | Pause menu (Resume, Restart, Quit) / go back |
+| Enter | Confirm the highlighted button |
+| Arrow keys, 1-7 | Move through menus, lessons and levels |
+| F2 / F3 | Sound / screen shake on or off |
 
-## Tests
+## Tech
 
-```bash
-npm test         # 140+ tests, Node's built-in runner, no dependencies
-```
-
-## How it is built
+- **Plain JavaScript (ES modules) + HTML5 canvas + Web Audio.** No framework, no build step, no runtime dependencies.
+- **193 tests** with Node's built-in test runner, run on every push by GitHub Actions.
+- **Static hosting** on Netlify straight from the repository root.
 
 ```
 src/
-  core/    pure logic, no DOM: matcher, word generator, scoring, difficulty,
-           training profile, mutations, modes, report
-  game/    simulation: state, enemies, movement, waves, flow, overdrive, tutorial
-  render/  canvas drawing: renderer, characters (swappable SpriteProvider), HUD, effects, screens
-  audio/   Web Audio synthesis
+  core/    pure logic, no DOM: prefix matcher, word generator, scoring, lessons,
+           difficulty levels, keyboard/finger map, training profile, mutations
+  game/    simulation: state, lanes and movement, waves, lessons, screen flow
+  render/  canvas drawing: battlefield, HUD, buttons, menus, hand guide, reports
+  audio/   synthesized sound effects
   data/    curated word lists (easy / medium / hard)
-tools/     headless bot used to tune difficulty
-tests/     unit, property-style (200 seeds), and curve tests
-docs/      design spec, implementation plan, mockups, case study
+tools/     headless bot that plays at a fixed WPM to tune difficulty
+tests/     unit, property-style (200 seeds) and balance tests
+docs/      case study, design spec, build plan, mockups
 ```
 
-Highlights:
+Engineering highlights:
 
-- **Pure core.** `src/core` never touches the DOM, so the matcher, generator and scoring are testable with plain Node.
-- **Seeded determinism.** One small PRNG (mulberry32) drives spawning and word choice, so any bug or balance result is reproducible by seed.
-- **Invariants tested across seeds.** The word generator guarantees uppercase A-Z, no duplicates, and *no word that is a prefix of another* on screen, verified over 200 seeds and every tier.
-- **Fixed-timestep loop** with capped catch-up, so physics are the same at 60 Hz or 144 Hz, and the game pauses on window blur.
-- **Swappable art.** The renderer depends only on a `SpriteProvider` interface; real sprite art can replace the code-drawn characters without touching game logic.
-- **Difficulty verified by simulation.** `tools/bot.js` plays a wave as a perfect typist at a given WPM. Results on the shipped tuning: 25 WPM hits a wall around wave 7, 40 WPM around 12, 55 WPM around 15, 70 WPM around 20. Beginner mode lets a 15 WPM typist clear wave 5 on every seed.
+- **Pure core.** `src/core` never touches the DOM, so the game rules are tested in plain Node.
+- **Seeded randomness.** One small PRNG drives spawns and word choice, so every bug and balance number is reproducible.
+- **Invariants across seeds.** The word generator never puts a word on screen that is a prefix of another live word, checked over 200 seeds.
+- **Balance checked by simulation.** `tools/bot.js` plays as a perfect typist at a set speed. Each difficulty level is measurably harder than the one below (for example, 40 WPM reaches about wave 12 on Normal and wave 7 on Hard).
+- **Fixed-timestep game loop**, so the game plays the same at 60 Hz or 144 Hz.
+
+## Run it locally
+
+```bash
+git clone https://github.com/danishsary8/deadkey.git
+cd deadkey
+npm start        # serves on http://localhost:8080 (uses Python's built-in server)
+npm test         # runs the test suite (Node 20+)
+```
+
+Any static file server works; the game is just `index.html` and `src/`.
 
 ## Documentation
 
-- [`docs/CASE-STUDY.md`](docs/CASE-STUDY.md): the story of the project, decisions and trade-offs.
-- [`docs/superpowers/specs/2026-11-30-deadkey-design.md`](docs/superpowers/specs/2026-11-30-deadkey-design.md): design spec.
-- [`docs/superpowers/plans/2026-11-30-deadkey.md`](docs/superpowers/plans/2026-11-30-deadkey.md): the task-by-task build plan.
-- [`HANDOFF.md`](HANDOFF.md): status, rulings and how another person or session continues the work.
+- [Case study](docs/CASE-STUDY.md): the problem, the idea, decisions and trade-offs.
+- [Design spec](docs/superpowers/specs/2026-11-30-deadkey-design.md) and [build plan](docs/superpowers/plans/2026-11-30-deadkey.md).
+- [Developer notes](docs/dev/HANDOFF.md): status, decisions and how to continue the work.
 
 ## Roadmap
 
-- Khmer typing mode (language packs with a physical-key map; see HANDOFF).
-- Real sprite art and a sound pass.
+- Khmer typing mode (language packs with a physical-key map).
 - Online leaderboard.
+- Hand-drawn sprite art and a music track.
 
 ## License
 
-Not chosen yet. Add one before publishing (MIT is a common choice for portfolio projects).
+[MIT](LICENSE) © 2026 Sary Danish

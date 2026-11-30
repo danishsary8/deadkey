@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>DEADKEY</title>
+<title>DEADKEY: learn to type by stopping zombies</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A free browser typing game: type words to stop zombies, learn touch typing with 12 guided lessons, and survive 7 difficulty levels.">
+<meta name="theme-color" content="#05070c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DEADKEY: learn to type by stopping zombies">
+<meta property="og:description" content="Type words to stop zombies. 12 touch-typing lessons, an animated hand guide and 7 difficulty levels. Plain JavaScript and canvas.">
+<meta property="og:url" content="https://deadkey.netlify.app/">
+<meta property="og:image" content="https://deadkey.netlify.app/docs/screenshots/gameplay.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   html, body { margin: 0; height: 100%; background: #05070c; }
   body { display: flex; align-items: center; justify-content: center; }
@@ -11,7 +20,8 @@
 </style>
 </head>
 <body>
-<canvas id="game" width="1280" height="720"></canvas>
+<canvas id="game" width="1280" height="720" aria-label="DEADKEY game. Type the words shown above the zombies." tabindex="0"></canvas>
+<noscript style="color:#c9d6ea;font-family:sans-serif">DEADKEY needs JavaScript to run.</noscript>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
