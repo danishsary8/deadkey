@@ -2,6 +2,7 @@ import { startLoop } from './game/gameLoop.js';
 import { attachInput } from './game/input.js';
 import { applyKey, createState } from './game/state.js';
 import { stepZombies } from './game/movement.js';
+import { separate } from './game/separation.js';
 import { createWaveDirector } from './game/waves.js';
 import { pickPlaceholderWord } from './game/placeholderWords.js';
 import { createRng } from './core/rng.js';
@@ -35,6 +36,7 @@ startLoop({
     }
     director.update(dt * 1000, state);
     stepZombies(state, dt);
+    separate(state.zombies, 36, dt);
   },
   render() {
     drawFrame(ctx, state, performance.now());

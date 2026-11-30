@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { litIds, nextKeys } from '../core/matcher.js';
+import { layoutBadges } from './badgeLayout.js';
 import { chip, drawBufferPanel, drawPerimeter } from './hud.js';
 
 const MONO = '"JetBrains Mono", monospace';
@@ -8,12 +9,16 @@ const UNTYPED = '#e8f1ff';
 const BODY = { walker: '#3ddc84', runner: '#ff3b5c', brute: '#6c788c', bomber: '#ff9f1a' };
 const SIZE = { walker: 20, runner: 14, brute: 32, bomber: 20 };
 
-function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter) {
+const BADGE_H = 30;
+
+function badgeWidth(ctx, word, nextLetter) {
   ctx.font = `700 16px ${MONO}`;
-  const textW = ctx.measureText(word).width;
-  const chipW = nextLetter ? 30 : 0;
-  const w = textW + 24 + chipW;
-  const h = 30;
+  return ctx.measureText(word).width + 24 + (nextLetter ? 30 : 0);
+}
+
+function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter) {
+  const w = badgeWidth(ctx, word, nextLetter);
+  const h = BADGE_H;
   ctx.fillStyle = 'rgba(10,14,23,0.94)';
   ctx.strokeStyle = isLit ? '#22e6ff' : '#3a4a6b';
   ctx.lineWidth = 1.5;
@@ -98,7 +103,20 @@ export function drawFrame(ctx, state, nowMs) {
     ctx.arc(z.x - r * 0.35, z.y - r * 0.1, Math.max(2, r * 0.13), 0, Math.PI * 2);
     ctx.arc(z.x + r * 0.35, z.y - r * 0.1, Math.max(2, r * 0.13), 0, Math.PI * 2);
     ctx.fill();
-    drawBadge(ctx, z.x, z.y - r - 26, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id));
+  }
+
+  const items = state.zombies.map((z) => ({
+    id: z.id,
+    x: z.x,
+    y: z.y - (SIZE[z.type] ?? 20) - 26,
+    w: badgeWidth(ctx, z.word, nextMap.get(z.id)),
+    h: BADGE_H,
+  }));
+  const spots = layoutBadges(items);
+  for (const z of state.zombies) {
+    const p = spots.get(z.id);
+    const isLit = litSet.has(z.id);
+    drawBadge(ctx, p.x, p.y, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id));
   }
 
   drawPerimeter(ctx, state);
