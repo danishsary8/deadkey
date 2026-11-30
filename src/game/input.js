@@ -1,13 +1,13 @@
 import { normalizeKey } from '../core/matcher.js';
 
 /**
- * Turns a keydown event into a game key: an uppercase letter, 'Backspace',
+ * Turns a keydown event into a game key: an uppercase letter, 'Backspace', 'Enter',
  * 'Escape' or ' ' (Space). Returns null for everything else, including held-key
  * repeats and browser shortcuts such as Ctrl+C.
  */
 export function keyEventToKey(e) {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return null;
-  if (e.key === 'Backspace' || e.key === 'Escape' || e.key === ' ') return e.key;
+  if (e.key === 'Backspace' || e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') return e.key;
   return normalizeKey(e.key);
 }
 

@@ -2,7 +2,7 @@ import { CONFIG } from '../config.js';
 import { normalizeKey, nextKeys, resolveKey, revalidateBuffer } from '../core/matcher.js';
 import { wordScore } from '../core/scoring.js';
 import { pressure, rollingWpm } from '../core/difficulty.js';
-import { recordKey } from '../core/training.js';
+import { createProfile, recordKey } from '../core/training.js';
 import { hasMutation } from '../core/mutations.js';
 import { ENEMY_TYPES, explodeBomber } from './enemies.js';
 
@@ -24,6 +24,9 @@ export function createState() {
     wave: 1,
     mutations: [],
     profile: null,
+    runProfile: createProfile(),
+    peakWpm: 0,
+    bestCombo: 0,
     weakKeys: [],
     recentWords: [],
     wordStartMs: null,
@@ -66,9 +69,15 @@ export function applyKey(state, key, nowMs) {
     if (r.kind === 'typo') {
       // Blame the key the player should have hit, but only when it was unambiguous.
       const expected = new Set(nextKeys(state.buffer, state.zombies).values());
-      if (expected.size === 1) recordKey(state.profile, { key: [...expected][0], correct: false, latencyMs });
+      if (expected.size === 1) {
+        const entry = { key: [...expected][0], correct: false, latencyMs };
+        recordKey(state.profile, entry);
+        recordKey(state.runProfile, entry);
+      }
     } else {
-      recordKey(state.profile, { key: normalizeKey(key), correct: true, latencyMs });
+      const entry = { key: normalizeKey(key), correct: true, latencyMs };
+      recordKey(state.profile, entry);
+      recordKey(state.runProfile, entry);
     }
   }
   state.lastKeyAtMs = nowMs;
@@ -96,7 +105,10 @@ export function applyKey(state, key, nowMs) {
     state.score += longShot * wordScore({ length: dead.word.length, combo: state.combo, gold: !!dead.gold, pressure: state.pressure });
     state.recentWords.push({ chars: dead.word.length, ms: Math.max(1, nowMs - startMs) });
     if (state.recentWords.length > 20) state.recentWords.shift();
-    state.pressure = pressure(rollingWpm(state.recentWords), state.wave);
+    const rolling = rollingWpm(state.recentWords);
+    state.pressure = pressure(rolling, state.wave);
+    if (state.recentWords.length >= 5) state.peakWpm = Math.max(state.peakWpm, rolling);
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
     if (hasMutation(state, 'chainArc')) {
       let best = null;
       for (const o of state.zombies) {

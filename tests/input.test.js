@@ -10,7 +10,7 @@ test('keyEventToKey turns letters into uppercase letters', () => {
 });
 
 test('keyEventToKey ignores modifiers, digits, function and navigation keys', () => {
-  for (const k of ['Shift', '1', 'F5', 'Tab', 'Enter', 'ArrowLeft', 'CapsLock']) {
+  for (const k of ['Shift', '1', 'F5', 'Tab', 'ArrowLeft', 'CapsLock']) {
     assert.equal(keyEventToKey(ev(k)), null, k);
   }
 });
@@ -29,4 +29,8 @@ test('keyEventToKey passes Backspace, Escape and Space through', () => {
   assert.equal(keyEventToKey(ev('Backspace')), 'Backspace');
   assert.equal(keyEventToKey(ev('Escape')), 'Escape');
   assert.equal(keyEventToKey(ev(' ')), ' ');
+});
+
+test('Enter passes through so the report screen can restart', () => {
+  assert.equal(keyEventToKey(ev('Enter')), 'Enter');
 });

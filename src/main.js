@@ -6,15 +6,18 @@ import { separate } from './game/separation.js';
 import { createWaveDirector, createWavePicker } from './game/waves.js';
 import { createRng } from './core/rng.js';
 import { drawFrame } from './render/renderer.js';
+import { drawReportScreen } from './render/reportScreen.js';
 import { drawUpgradeScreen } from './render/upgradeScreen.js';
 import { applyMagnet, applyMutation, createPick, offerMutations, onWaveStart, pickKey } from './core/mutations.js';
-import { loadProfile, saveProfile, weakKeys } from './core/training.js';
+import { buildReport } from './core/report.js';
+import { accuracy, wpm } from './core/scoring.js';
+import { deserializeProfile, loadProfile, saveProfile, serializeProfile, weakKeys } from './core/training.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
-const RESTART_AFTER_MS = 2000;
+const REPORT_LOCK_MS = 800; // ignore keys right after game over so fast typing can't skip the report
 
 const rng = createRng(Date.now());
 const storage = (() => {
@@ -31,11 +34,21 @@ function newRun() {
   const st = createState();
   st.profile = profile;
   st.weakKeys = weakKeys(profile);
+  st.before = deserializeProfile(serializeProfile(profile));
   return st;
 }
 let state = newRun();
 let director = createWaveDirector({ rng, makePicker });
 let overAt = 0;
+let report = null;
+
+function restart() {
+  state = newRun();
+  pick = null;
+  report = null;
+  overAt = 0;
+  director = createWaveDirector({ rng, makePicker });
+}
 let pick = null;
 
 attachInput(window, (key) => {
@@ -48,6 +61,7 @@ attachInput(window, (key) => {
     return;
   }
   if (state.perimeter > 0) applyKey(state, key, performance.now());
+  else if (report && key === 'Enter' && performance.now() - overAt > REPORT_LOCK_MS) restart();
 });
 
 startLoop({
@@ -56,12 +70,18 @@ startLoop({
       if (!overAt) {
         overAt = performance.now();
         saveProfile(storage, profile);
-      }
-      if (performance.now() - overAt > RESTART_AFTER_MS) {
-        state = newRun();
-        pick = null;
-        director = createWaveDirector({ rng, makePicker });
-        overAt = 0;
+        report = buildReport(
+          {
+            avgWpm: wpm(state.stats.correct, state.runMs),
+            peakWpm: state.peakWpm,
+            accuracy: accuracy(state.stats.correct, state.stats.total),
+            bestCombo: state.bestCombo,
+            score: state.score,
+            wave: state.wave,
+          },
+          state.before,
+          state.runProfile,
+        );
       }
       return;
     }
@@ -86,14 +106,6 @@ startLoop({
   render() {
     drawFrame(ctx, state, performance.now());
     if (pick) drawUpgradeScreen(ctx, pick, state.wave, performance.now());
-    if (state.perimeter <= 0) {
-      ctx.fillStyle = 'rgba(10,14,23,0.7)';
-      ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
-      ctx.fillStyle = '#ff8097';
-      ctx.font = '700 44px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('PERIMETER BREACHED', CONFIG.width / 2, CONFIG.height / 2);
-    }
+    if (report) drawReportScreen(ctx, report);
   },
 });
