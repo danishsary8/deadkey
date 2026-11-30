@@ -33,17 +33,15 @@ startLoop({
       }
       return;
     }
+    state.runMs += dt * 1000;
     director.update(dt * 1000, state);
+    state.wave = director.wave;
+    state.waveProgress = director.phase === 'breathing' ? 1 : (director.runner.spawned - state.zombies.length) / Math.max(1, director.runner.total);
     stepZombies(state, dt);
     separate(state.zombies, 36, dt);
   },
   render() {
     drawFrame(ctx, state, performance.now());
-    ctx.fillStyle = '#7ee8ff';
-    ctx.font = '700 16px "JetBrains Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(`WAVE ${director.wave}${director.phase === 'breathing' ? '  CLEAR' : ''}`, 16, 16);
     if (state.perimeter <= 0) {
       ctx.fillStyle = 'rgba(10,14,23,0.7)';
       ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);

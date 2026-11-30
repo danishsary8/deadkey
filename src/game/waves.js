@@ -38,6 +38,7 @@ export function createWaveRunner(spec, rng, pickWord) {
   let acc = spec.spawnIntervalMs; // first zombie arrives on the first tick
   const runner = {
     spawned: 0,
+    total: spec.count,
     get done() {
       return runner.spawned >= spec.count;
     },

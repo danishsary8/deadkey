@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { accuracy, wpm } from '../core/scoring.js';
 
 const MONO = '"JetBrains Mono", monospace';
 
@@ -83,3 +84,31 @@ export function drawPerimeter(ctx, state) {
 }
 
 export { chip };
+
+/** Top-left stats: wave, WPM, accuracy, combo, score, plus the wave progress bar. */
+export function drawTopBar(ctx, state) {
+  const items = [
+    ['WAVE', String(state.wave)],
+    ['WPM', String(wpm(state.stats.correct, state.runMs))],
+    ['ACC', `${accuracy(state.stats.correct, state.stats.total)}%`],
+    ['COMBO', `x${state.combo}`],
+    ['SCORE', String(state.score)],
+  ];
+  let x = 24;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  for (const [label, value] of items) {
+    ctx.font = `500 11px ${MONO}`;
+    ctx.fillStyle = '#8fa0ba';
+    ctx.fillText(label, x, 28);
+    ctx.font = `700 22px ${MONO}`;
+    ctx.fillStyle = label === 'COMBO' && state.combo >= 10 ? '#ffb020' : '#e8f1ff';
+    ctx.fillText(value, x, 54);
+    x += Math.max(90, ctx.measureText(value).width + 36);
+  }
+  const bw = x - 24;
+  ctx.fillStyle = '#2a3550';
+  ctx.fillRect(24, 66, bw, 6);
+  ctx.fillStyle = '#22e6ff';
+  ctx.fillRect(24, 66, bw * Math.min(1, Math.max(0, state.waveProgress ?? 0)), 6);
+}
