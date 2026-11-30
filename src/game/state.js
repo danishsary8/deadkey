@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
-import { normalizeKey, resolveKey, revalidateBuffer } from '../core/matcher.js';
+import { normalizeKey, nextKeys, resolveKey, revalidateBuffer } from '../core/matcher.js';
 import { wordScore } from '../core/scoring.js';
+import { recordKey } from '../core/training.js';
 import { hasMutation } from '../core/mutations.js';
 import { ENEMY_TYPES, explodeBomber } from './enemies.js';
 
@@ -21,6 +22,8 @@ export function createState() {
     pressure: 1,
     wave: 1,
     mutations: [],
+    profile: null,
+    lastKeyAtMs: null,
     jamGuardReady: false,
   };
 }
@@ -54,6 +57,17 @@ export function applyKey(state, key, nowMs) {
 
   const r = resolveKey(state.buffer, key, state.zombies);
   state.stats.total += 1;
+  if (state.profile) {
+    const latencyMs = state.lastKeyAtMs === null ? 400 : Math.min(3000, nowMs - state.lastKeyAtMs);
+    if (r.kind === 'typo') {
+      // Blame the key the player should have hit, but only when it was unambiguous.
+      const expected = new Set(nextKeys(state.buffer, state.zombies).values());
+      if (expected.size === 1) recordKey(state.profile, { key: [...expected][0], correct: false, latencyMs });
+    } else {
+      recordKey(state.profile, { key: normalizeKey(key), correct: true, latencyMs });
+    }
+  }
+  state.lastKeyAtMs = nowMs;
 
   if (r.kind === 'advance') {
     state.stats.correct += 1;
