@@ -70,3 +70,11 @@ Not in v1. Keep v1 ready for it:
 - NOT done yet: human playtest notes (slow + fast typist), Netlify deploy (needs user approval), final independent review by a fresh reviewer (only a self-review was done).
 - Controls: Enter start/restart/resume, Space overdrive, Esc/Backspace clear buffer, F2 sound.
 - Open decisions: final game name, sound default, run end condition, sprite art source, Khmer mode.
+
+
+## Update 2026-11-30 (UI + Learn mode)
+- UI is now flat, clean sans-serif, minimalist, with slim HUD strips (TOP_H 56, bottom bar) so zombies stay visible. Zombie words display lowercase (logic stays uppercase).
+- New Learn mode: `src/core/lessons.js` (12 lessons, stars, progress in localStorage `deadkey.lessons.v1`), `src/core/keyboard.js`, `src/game/lesson.js` (reuses the wave runner), `src/render/lessonScreens.js`, `src/render/keyboard.js`. Flow: menu -> lessons -> intro -> playing -> lessonResult. 163 tests pass.
+- Title screen: "Learn to type" and "Survive" rows. Verified in Chrome: menu, lesson map, intro, in-lesson HUD, kills.
+- Not yet browser-checked: lesson result screen with stars; a full lesson playthrough; balance of lesson speeds.
+- Khmer mode: a lesson set per language pack would reuse `keyboard.js` (needs a Khmer key layout).

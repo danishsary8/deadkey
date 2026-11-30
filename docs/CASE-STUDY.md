@@ -29,3 +29,6 @@ Designed with a written spec, a 19-task plan and a ledger of every deviation ("r
 
 ## What I would do next
 Khmer typing mode, real sprite art, a leaderboard, and a longer playtest with real beginners to tune Beginner mode with data instead of a simulated typist.
+
+## Learn mode (added after playtesting feedback)
+Beginners found raw survival too fast. I added a 12-lesson course that reuses the same combat engine: lessons restrict the allowed letters, slow the zombies, and show an on-screen keyboard with finger colours and the next key highlighted. Stars reward accuracy and speed, and each lesson unlocks the next. The UI was also simplified to a flat, readable style after the first pixel-art font hurt legibility.

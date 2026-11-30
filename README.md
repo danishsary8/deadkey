@@ -18,6 +18,10 @@ Built from scratch with plain JavaScript and HTML5 canvas. No frameworks, no run
 |---|---|
 | ![Gameplay](docs/screenshots/gameplay.jpg) | ![Mutations](docs/screenshots/mutations.jpg) |
 
+## Learn mode
+
+A guided course for beginners: 12 lessons that teach the keyboard row by row (home row, top row, bottom row), then short words, longer words, forks and speed. Each lesson shows an on-screen keyboard with finger colours, highlights the next key, and awards up to 3 stars (finish, 85% accuracy, 95% accuracy at the target WPM). Finish a lesson to unlock the next. Progress is saved in the browser.
+
 ## Play
 
 Open `index.html` through any static server, for example:
@@ -31,7 +35,8 @@ npx serve .      # or: python3 -m http.server
 | Letters | Type zombie words |
 | Backspace / Esc | Clear what you typed |
 | Space | Fire OVERDRIVE (charges after 25 correct keys in a row) |
-| Enter | Start, resume, try again |
+| Enter | Start, resume, try again, play the selected lesson |
+| Arrow keys / 1 / 2 | Title screen: pick Learn or Survive, change difficulty; lesson map: move |
 | 1 / 2 / 3 or Left / Right | Pick difficulty on the title screen |
 | F2 | Sound on/off |
 
