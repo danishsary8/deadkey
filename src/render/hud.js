@@ -7,7 +7,7 @@ const DIM = '#8fa0ba';
 /** Amber key cap showing the next letter for a locked zombie. */
 function chip(ctx, cx, cy, letter) {
   pixelPanel(ctx, cx - 12, cy - 12, 24, 24, { fill: '#ffb020', border: '#fff3a0', shadow: 'rgba(0,0,0,0.5)', u: 2 });
-  drawText(ctx, letter, cx, cy, { s: 2, color: '#0a0e17', align: 'center', baseline: 'middle' });
+  drawText(ctx, letter.toUpperCase(), cx, cy, { s: 2, color: '#0a0e17', align: 'center', baseline: 'middle' });
 }
 
 /**
@@ -23,7 +23,7 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
   pixelPanel(ctx, x, y, w, h, { fill: jammed ? '#240b14' : '#0b1324', border: jammed ? '#ff3b5c' : '#22e6ff' });
 
   drawText(ctx, jammed ? 'WEAPON JAMMED' : 'BUFFER', x + 18, y + 8, { s: 3, color: jammed ? '#ff8097' : DIM });
-  const buf = state.buffer.toUpperCase();
+  const buf = state.buffer;
   drawText(ctx, buf, x + 18, y + 36, { s: 4, color: '#39ff88', shadow: '#0a3a22' });
   const bw = textWidth(buf, 4);
   const flash = state.lastTypo && nowMs - state.lastTypo.atMs < 500;
@@ -85,7 +85,7 @@ export function drawTopBar(ctx, state) {
       color: label === 'COMBO' && state.combo >= 10 ? '#ffb020' : '#e8f1ff',
       shadow: '#05070d',
     });
-    x += Math.max(124, textWidth(value.toUpperCase(), 4) + 36);
+    x += Math.max(124, textWidth(value, 4) + 36);
   }
   const bw = x - 24 - 12;
   ctx.fillStyle = '#0b0f1a';

@@ -1,69 +1,33 @@
-// Pixel-art drawing tools built in code: a 5x7 bitmap font, hard-edged panels and a sprite blitter.
-// No font files or images; everything is rectangles, so it is crisp at any scale.
+// UI drawing tools: clean text, flat rounded panels and a pixel-sprite blitter.
+// No font files or images. Text uses the player's own system sans-serif (bold) for easy reading.
 
-const GLYPHS = {
-  A: '.###.|#...#|#...#|#####|#...#|#...#|#...#',
-  B: '####.|#...#|#...#|####.|#...#|#...#|####.',
-  C: '.###.|#...#|#....|#....|#....|#...#|.###.',
-  D: '###..|#..#.|#...#|#...#|#...#|#..#.|###..',
-  E: '#####|#....|#....|####.|#....|#....|#####',
-  F: '#####|#....|#....|####.|#....|#....|#....',
-  G: '.###.|#...#|#....|#.###|#...#|#...#|.###.',
-  H: '#...#|#...#|#...#|#####|#...#|#...#|#...#',
-  I: '.###.|..#..|..#..|..#..|..#..|..#..|.###.',
-  J: '..###|...#.|...#.|...#.|...#.|#..#.|.##..',
-  K: '#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#',
-  L: '#....|#....|#....|#....|#....|#....|#####',
-  M: '#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#',
-  N: '#...#|##..#|#.#.#|#..##|#...#|#...#|#...#',
-  O: '.###.|#...#|#...#|#...#|#...#|#...#|.###.',
-  P: '####.|#...#|#...#|####.|#....|#....|#....',
-  Q: '.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#',
-  R: '####.|#...#|#...#|####.|#.#..|#..#.|#...#',
-  S: '.####|#....|#....|.###.|....#|....#|####.',
-  T: '#####|..#..|..#..|..#..|..#..|..#..|..#..',
-  U: '#...#|#...#|#...#|#...#|#...#|#...#|.###.',
-  V: '#...#|#...#|#...#|#...#|#...#|.#.#.|..#..',
-  W: '#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#',
-  X: '#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#',
-  Y: '#...#|#...#|.#.#.|..#..|..#..|..#..|..#..',
-  Z: '#####|....#|...#.|..#..|.#...|#....|#####',
-  0: '.###.|#...#|#..##|#.#.#|##..#|#...#|.###.',
-  1: '..#..|.##..|..#..|..#..|..#..|..#..|.###.',
-  2: '.###.|#...#|....#|...#.|..#..|.#...|#####',
-  3: '####.|....#|....#|.###.|....#|....#|####.',
-  4: '...#.|..##.|.#.#.|#..#.|#####|...#.|...#.',
-  5: '#####|#....|####.|....#|....#|#...#|.###.',
-  6: '.###.|#....|#....|####.|#...#|#...#|.###.',
-  7: '#####|....#|...#.|..#..|.#...|.#...|.#...',
-  8: '.###.|#...#|#...#|.###.|#...#|#...#|.###.',
-  9: '.###.|#...#|#...#|.####|....#|....#|.###.',
-  '.': '.....|.....|.....|.....|.....|.##..|.##..',
-  ',': '.....|.....|.....|.....|.##..|..#..|.#...',
-  ':': '.....|.##..|.##..|.....|.##..|.##..|.....',
-  '!': '..#..|..#..|..#..|..#..|..#..|.....|..#..',
-  '?': '.###.|#...#|....#|...#.|..#..|.....|..#..',
-  '-': '.....|.....|.....|#####|.....|.....|.....',
-  '+': '.....|..#..|..#..|#####|..#..|..#..|.....',
-  '%': '##..#|##.#.|...#.|..#..|.#...|.#.##|#..##',
-  '/': '....#|....#|...#.|..#..|.#...|#....|#....',
-  "'": '..#..|..#..|.#...|.....|.....|.....|.....',
-  _: '.....|.....|.....|.....|.....|.....|#####',
-  '>': '#....|.#...|..#..|...#.|..#..|.#...|#....',
-  '<': '....#|...#.|..#..|.#...|..#..|...#.|....#',
-  '(': '...#.|..#..|.#...|.#...|.#...|..#..|...#.',
-  ')': '.#...|..#..|...#.|...#.|...#.|..#..|.#...',
-  '=': '.....|#####|.....|#####|.....|.....|.....',
-  '*': '.....|#.#.#|.###.|#####|.###.|#.#.#|.....',
-  ' ': '.....|.....|.....|.....|.....|.....|.....',
-};
+export const FONT = '"Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif';
+const UNIT = 8.5; // font px per "scale" step, so old layouts keep roughly the same size
 
-const ADVANCE = 6; // 5 columns + 1 spacing
-const ROWS = Object.fromEntries(Object.entries(GLYPHS).map(([k, v]) => [k, v.split('|')]));
+const fontFor = (s) => `700 ${Math.round(s * UNIT)}px ${FONT}`;
 
-/** Width in screen px of `text` at pixel scale s. */
+let measurer;
+const widths = new Map();
+
+/** Width in screen px of `text` at scale s. */
 export function textWidth(text, s) {
-  return text.length === 0 ? 0 : (text.length * ADVANCE - 1) * s;
+  const t = String(text);
+  if (t.length === 0) return 0;
+  const size = Math.round(s * UNIT);
+  if (measurer === undefined) {
+    const c = typeof document === 'undefined' ? null : document.createElement('canvas');
+    measurer = c ? c.getContext('2d') : null;
+  }
+  if (!measurer) return t.length * size * 0.6;
+  const key = `${size}|${t}`;
+  let w = widths.get(key);
+  if (w === undefined) {
+    measurer.font = fontFor(s);
+    w = measurer.measureText(t).width;
+    if (widths.size > 2000) widths.clear();
+    widths.set(key, w);
+  }
+  return w;
 }
 
 const cache = new Map();
@@ -77,77 +41,47 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function paintText(ctx, text, x, y, s, color, bold) {
-  ctx.fillStyle = color;
-  const bw = bold ? Math.max(1, Math.round(s / 2)) : 0; // extra stroke weight in screen px
-  for (let i = 0; i < text.length; i++) {
-    const rows = ROWS[text[i]] ?? ROWS['?'];
-    const gx = x + i * ADVANCE * s;
-    for (let r = 0; r < 7; r++) {
-      const row = rows[r];
-      for (let c = 0; c < 5; c++) if (row[c] === '#') ctx.fillRect(gx + c * s, y + r * s, s + bw, s + bw);
-    }
-  }
-}
-
-/** Paints text with a dark outline (for contrast on any background) and heavier strokes. */
-function paintOutlined(ctx, text, x, y, s, color, outline, bold) {
-  const o = Math.max(1, Math.round(s / 2));
-  if (outline) for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [-o, -o], [o, o], [-o, o], [o, -o]]) paintText(ctx, text, x + dx, y + dy, s, outline, bold);
-  paintText(ctx, text, x, y, s, color, bold);
-}
-
 /**
- * Draws bitmap text. opts: s (pixel scale, default 3), color, align 'left'|'center'|'right',
- * baseline 'top'|'middle', shadow (colour for a hard drop shadow), outline (dark edge, default on),
- * bold (heavier strokes, default on).
+ * Draws text. opts: s (scale, default 3), color, align 'left'|'center'|'right',
+ * baseline 'top'|'middle', shadow (colour for a soft drop shadow).
  */
 export function drawText(ctx, text, x, y, opts = {}) {
-  const { s = 3, color = '#e8f1ff', align = 'left', baseline = 'top', shadow = null, outline = '#05070d', bold = true } = opts;
-  const t = String(text).toUpperCase();
-  if (t.length === 0) return; // a zero-width canvas would make drawImage throw
-  const o = Math.max(1, Math.round(s / 2));
-  const pad = o + 1;
-  const bw = bold ? Math.max(1, Math.round(s / 2)) : 0;
-  const w = textWidth(t, s);
-  const h = 7 * s;
-  let left = x;
-  if (align === 'center') left = x - w / 2;
-  else if (align === 'right') left = x - w;
-  const top = baseline === 'middle' ? y - h / 2 : y;
-  left = Math.round(left);
-  const topR = Math.round(top);
-  if (shadow) paintText(ctx, t, left + s, topR + s, s, shadow, bold);
-  const key = `${s}|${color}|${outline}|${bold}|${t}`;
-  let img = cache.get(key);
-  const cw = w + bw + pad * 2;
-  const ch = h + bw + pad * 2;
-  if (img === undefined) {
-    const c = makeCanvas(cw, ch);
-    if (c) {
-      paintOutlined(c.getContext('2d'), t, pad, pad, s, color, outline, bold);
-      img = c;
-    } else img = null;
-    if (cache.size > CACHE_MAX) cache.clear();
-    cache.set(key, img);
-  }
-  if (img) ctx.drawImage(img, left - pad, topR - pad);
-  else paintOutlined(ctx, t, left, topR, s, color, outline, bold);
-}
-
-/** A hard-edged panel with notched corners and a drop shadow. */
-export function pixelPanel(ctx, x, y, w, h, { fill = '#0b1324', border = '#22e6ff', shadow = 'rgba(0,0,0,0.45)', u = 3 } = {}) {
-  x = Math.round(x);
-  y = Math.round(y);
+  const { s = 3, color = '#e8f1ff', align = 'left', baseline = 'top', shadow = null } = opts;
+  const t = String(text);
+  if (t.length === 0) return;
+  const cy = Math.round(baseline === 'middle' ? y : y + 3.5 * s);
+  ctx.font = fontFor(s);
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  const px = Math.round(x);
   if (shadow) {
     ctx.fillStyle = shadow;
-    ctx.fillRect(x + u, y + u, w, h);
+    ctx.fillText(t, px, cy + Math.max(2, Math.round(s * 0.6)));
   }
-  ctx.fillStyle = border;
-  ctx.fillRect(x + u, y, w - 2 * u, h);
-  ctx.fillRect(x, y + u, w, h - 2 * u);
+  ctx.fillStyle = color;
+  ctx.fillText(t, px, cy);
+}
+
+/** A flat rounded panel with a thin border and a soft drop shadow. */
+export function pixelPanel(ctx, x, y, w, h, { fill = '#0d1526', border = '#2a3f66', shadow = 'rgba(0,0,0,0.35)', u = 3 } = {}) {
+  const r = Math.min(14, u * 3);
+  const path = (px, py) => {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(px, py, w, h, r);
+    else ctx.rect(px, py, w, h);
+  };
+  if (shadow) {
+    ctx.fillStyle = shadow;
+    path(x, y + 4);
+    ctx.fill();
+  }
   ctx.fillStyle = fill;
-  ctx.fillRect(x + u, y + u, w - 2 * u, h - 2 * u);
+  path(x, y);
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2;
+  path(x + 1, y + 1);
+  ctx.stroke();
 }
 
 /**

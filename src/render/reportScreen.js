@@ -7,7 +7,7 @@ const COLORS = { smooth: '#39ff88', slower: '#ffb020', weak: '#ff3b5c' };
 /** End-of-run screen: stats, a keyboard map coloured by how each key went, and per-key speed changes. */
 export function drawReportScreen(ctx, report) {
   const W = CONFIG.width;
-  ctx.fillStyle = 'rgba(6,9,16,0.94)';
+  ctx.fillStyle = 'rgba(6,9,16,0.97)';
   ctx.fillRect(0, 0, W, CONFIG.height);
   drawText(ctx, 'PERIMETER BREACHED', W / 2, 36, { s: 3, color: '#ff8097', align: 'center' });
   drawText(ctx, `YOU REACHED WAVE ${report.stats.wave}`, W / 2, 76, { s: 6, color: '#e8f1ff', align: 'center', shadow: '#1d2740' });
@@ -43,14 +43,14 @@ export function drawReportScreen(ctx, report) {
 
   drawText(ctx, 'SPEED CHANGES VS BEFORE', 760, 246, { s: 3, color: '#b7c4da' });
   const rows = report.deltas.slice(0, 7);
-  if (!rows.length) drawText(ctx, 'PLAY AGAIN TO SEE PROGRESS', 760, 286, { s: 3, color: '#8fa0ba' });
+  if (!rows.length) drawText(ctx, 'Play again to see progress', 760, 286, { s: 3, color: '#8fa0ba' });
   rows.forEach((d, i) => {
     const y = 286 + i * 30;
     const c = d.trend === 'faster' ? '#39ff88' : d.trend === 'slower' ? '#ff3b5c' : '#8fa0ba';
     drawText(ctx, d.key, 760, y, { s: 3, color: '#e8f1ff' });
-    drawText(ctx, `${d.beforeMs} MS > ${d.afterMs} MS  ${d.trend.toUpperCase()}`, 810, y + 4, { s: 3, color: c });
+    drawText(ctx, `${d.beforeMs} ms to ${d.afterMs} ms  ${d.trend}`, 810, y + 4, { s: 3, color: c });
   });
 
   const blink = Math.floor(performance.now() / 500) % 2;
-  drawText(ctx, 'PRESS ENTER TO TRY AGAIN', W / 2, 620, { s: 4, color: blink ? '#ffb020' : '#ffd37a', align: 'center', shadow: '#4a2e00' });
+  drawText(ctx, 'Press Enter to try again', W / 2, 620, { s: 4, color: blink ? '#ffb020' : '#ffd37a', align: 'center', shadow: '#4a2e00' });
 }

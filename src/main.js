@@ -206,7 +206,7 @@ startLoop({
     if (flow.state === 'playing') {
       const hint = tutorialHint(tutorial, state, performance.now());
       // tips live in the bottom strip under the buffer panel so they never cover a zombie
-      if (hint) drawText(ctx, hint, CONFIG.width / 2, 695, { s: textWidth(hint.toUpperCase(), 3) <= 1200 ? 3 : 2, color: '#ffd37a', align: 'center', shadow: '#3a2600' });
+      if (hint) drawText(ctx, hint, CONFIG.width / 2, 695, { s: textWidth(hint, 3) <= 1200 ? 3 : 2, color: '#ffd37a', align: 'center', shadow: '#3a2600' });
     }
     if (flow.state === 'menu') drawMenu(ctx, performance.now(), MODE_ORDER.map((id) => MODES[id]), modeId, hoverCard('menu'));
     if (flow.state === 'paused') drawPause(ctx);

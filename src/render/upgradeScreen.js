@@ -16,11 +16,11 @@ export function upgradeCardRects() {
 /** Between-wave screen: three mutation cards; type a card's word (or click it) to pick it. */
 export function drawUpgradeScreen(ctx, pick, wave, nowMs, hover = -1) {
   const W = CONFIG.width;
-  ctx.fillStyle = 'rgba(6,9,16,0.93)';
+  ctx.fillStyle = 'rgba(6,9,16,0.97)';
   ctx.fillRect(0, 0, W, CONFIG.height);
   drawText(ctx, `WAVE ${wave} CLEARED`, W / 2, 56, { s: 3, color: '#22e6ff', align: 'center' });
   drawText(ctx, 'CHOOSE A MUTATION', W / 2, 100, { s: 6, color: '#ffffff', align: 'center', shadow: '#1d2740' });
-  drawText(ctx, 'TYPE THE WORD ON A CARD OR CLICK IT', W / 2, 166, { s: 3, color: '#b7c4da', align: 'center' });
+  drawText(ctx, 'Type the word on a card, or click it', W / 2, 166, { s: 3, color: '#b7c4da', align: 'center' });
 
   const rects = upgradeCardRects();
   pick.ids.forEach((id, i) => {
@@ -35,7 +35,7 @@ export function drawUpgradeScreen(ctx, pick, wave, nowMs, hover = -1) {
       u: 4,
     });
     const top = y - (hot ? 4 : 0);
-    drawText(ctx, m.name, x + w / 2, top + 28, { s: 4, color: faded ? '#4a5878' : '#ffffff', align: 'center' });
+    drawText(ctx, m.name, x + w / 2, top + 28, { s: 3.4, color: faded ? '#4a5878' : '#ffffff', align: 'center' });
     wrap(m.description, x + w / 2, top + 84, w - 40, 28, faded ? '#3d4a66' : '#c9d6ea', ctx);
     const word = m.typeWord;
     const sc = 5;
@@ -45,7 +45,7 @@ export function drawUpgradeScreen(ctx, pick, wave, nowMs, hover = -1) {
     ctx.fillRect(x + 16, top + h - 92, w - 32, 64);
     drawText(ctx, done, sx, top + h - 80, { s: sc, color: '#39ff88' });
     drawText(ctx, word.slice(done.length), sx + textWidth(done, sc), top + h - 80, { s: sc, color: faded ? '#6b5a2e' : '#ffb020' });
-    if (hover === i && !pick.buffer) drawText(ctx, 'CLICK TO TAKE', x + w / 2, top + h - 20, { s: 2, color: '#ffb020', align: 'center' });
+    if (hover === i && !pick.buffer) drawText(ctx, 'Click to take', x + w / 2, top + h - 20, { s: 2, color: '#ffb020', align: 'center' });
   });
 }
 
