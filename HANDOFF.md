@@ -55,3 +55,10 @@ Claude (this work), Codex, Gemini (AI Studio, Antigravity), Replit, others. Sugg
 
 ## Progress update
 Tasks 1-11 complete (Stages 1-5), 62 tests passing. Next: Task 12 (mutations, Stage 6). Ledger: .superpowers/sdd/2026-11-30-deadkey/progress.md (git-ignored; git log is the record).
+
+## Future: Khmer typing mode (user request, 2026-11-30)
+Not in v1. Keep v1 ready for it:
+- Words/keys are handled as "units" (one typed key = one unit), never assumed to be A-Z outside `normalizeKey` and `src/data/words.js`.
+- A future language pack = { words by tier, keyMap (physical `event.code` -> unit), keyLabel }. Use `event.code` so it works on any OS layout.
+- Khmer clusters (subscripts, vowels) mean a word is a sequence of key units, not a string of letters; the prefix-fork matcher already works on sequences, so only generator/word data and rendering (Khmer font, key labels) change.
+- Needs: a vetted Khmer word list by difficulty (native speaker review), a Khmer font, and the on-screen keyboard map in the run report.
