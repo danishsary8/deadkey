@@ -64,3 +64,12 @@ test('lessons and tips follow the layout and go back to QWERTY', () => {
   assert.equal(LESSONS[0].focus, 'ASDF');
   assert.match(homeTips()[0], /A S D F and J K L ;/);
 });
+
+test('player name: letters only, at most 12; the text row is not toggled by changeSetting', async () => {
+  const { cleanPlayerName } = await import('../src/core/settings.js');
+  assert.equal(cleanPlayerName('Dan 1!sh'), 'Dansh');
+  assert.equal(cleanPlayerName('abcdefghijklmnop'), 'abcdefghijkl');
+  const s = { ...DEFAULT_SETTINGS, name: 'Dan' };
+  assert.equal(changeSetting(s, 'name'), s);
+  assert.equal(loadSettings(memory({ 'deadkey.settings.v1': '{"name":"<b>Al</b>"}' })).name, 'bAlb');
+});

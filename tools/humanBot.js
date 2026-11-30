@@ -66,7 +66,7 @@ export function runHuman({ wpm, acc, mode, seed, waves = 10 }) {
       if (hand() > acc) key = [...'QZXJ'].find((k) => !state.zombies.some((z) => z.word.startsWith(state.buffer + k))) ?? 'Q';
       else idx++;
       const r = pressKey(state, key, now);
-      if (r.kind === 'kill' || !state.zombies.includes(target)) target = null;
+      if (r.kind === 'kill' || r.kind === 'armor' || !state.zombies.includes(target)) target = null;
       next += keyMs;
     }
     if (!state.zombies.length) next = Math.max(next, now);

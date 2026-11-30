@@ -56,5 +56,6 @@ export function drawReportScreen(ctx, report) {
   const extra = [];
   if (report.dailyStreak) extra.push(`Daily streak: ${report.dailyStreak} day${report.dailyStreak === 1 ? '' : 's'}. Come back tomorrow for a new run.`);
   if (report.unlocked?.length) extra.push(`Unlocked: ${report.unlocked.join(', ')}. Equip it in the Armory.`);
-  extra.forEach((t, i) => drawText(ctx, t, W / 2, 548 + i * 30, { s: 2.6, color: i === extra.length - 1 && report.unlocked?.length ? '#ffc933' : '#c9d6ea', align: 'center' }));
+  if (report.posted) extra.push(report.posted);
+  extra.forEach((t, i) => drawText(ctx, t, W / 2, 540 + i * 28, { s: 2.4, color: t.startsWith('Unlocked') ? '#ffc933' : '#c9d6ea', align: 'center' }));
 }

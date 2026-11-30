@@ -1,7 +1,8 @@
-# Static site: no build step. Netlify serves the repo root as-is.
+# The game is static files; the build only copies them into dist/ so tests and tools stay private.
+# netlify/functions/scores.mjs is the online leaderboard (Netlify Blobs).
 [build]
-  publish = "."
-  command = ""
+  command = "node tools/build.js"
+  publish = "dist"
 
 # Game code and art change only on deploy; let browsers revalidate quickly.
 [[headers]]

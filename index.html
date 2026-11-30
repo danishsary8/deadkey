@@ -7,6 +7,8 @@
 <meta name="description" content="A free browser typing game: type words to stop zombies, learn touch typing with 12 guided lessons, and survive 7 difficulty levels.">
 <meta name="theme-color" content="#05070c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="DEADKEY: learn to type by stopping zombies">
 <meta property="og:description" content="Type words to stop zombies. 12 touch-typing lessons, an animated hand guide and 7 difficulty levels. Plain JavaScript and canvas.">
@@ -23,5 +25,11 @@
 <canvas id="game" width="1280" height="720" aria-label="DEADKEY game. Type the words shown above the zombies." tabindex="0"></canvas>
 <noscript style="color:#c9d6ea;font-family:sans-serif">DEADKEY needs JavaScript to run.</noscript>
 <script type="module" src="./src/main.js"></script>
+<script>
+  // installable + offline after the first visit (skipped where service workers are not allowed)
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
 </body>
 </html>

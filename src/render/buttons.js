@@ -23,8 +23,13 @@ export function buttonsFor(screen, info = {}) {
       return [
         btn('progress', 'Progress', LEFT, 22, 160, { h: 40, key: 'P', kind: 'small' }),
         btn('armory', 'Armory', LEFT + 172, 22, 150, { h: 40, key: 'A', kind: 'small' }),
+        btn('scores', 'Scores', RIGHT - 170 - 12 - 150, 22, 150, { h: 40, key: 'L', kind: 'small' }),
         btn('settings', 'Settings', RIGHT - 170, 22, 170, { h: 40, key: 'S', kind: 'small' }),
       ];
+    case 'scores':
+      return [back('Menu')];
+    case 'name':
+      return [back('Cancel'), primary('save', 'Save name', 240)];
     case 'armory':
       return [back('Menu')];
     case 'progress':

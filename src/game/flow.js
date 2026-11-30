@@ -1,8 +1,10 @@
 const TRANSITIONS = {
-  menu: { start: 'playing', learn: 'lessons', howto: 'howto', modes: 'modes', settings: 'settings', armory: 'armory', progress: 'progress' },
+  menu: { start: 'playing', learn: 'lessons', howto: 'howto', modes: 'modes', settings: 'settings', armory: 'armory', progress: 'progress', scores: 'scores' },
+  scores: { back: 'menu' },
+  name: { back: 'settings' },
   armory: { back: 'menu' },
   progress: { back: 'menu', practice: 'intro' },
-  settings: { back: 'menu' },
+  settings: { back: 'menu', name: 'name' },
   modes: { start: 'playing', back: 'menu' },
   howto: { back: 'menu', toLessons: 'lessons', toIntro: 'intro' },
   lessons: { back: 'menu', open: 'intro', howto: 'howto' },

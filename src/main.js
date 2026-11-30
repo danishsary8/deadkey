@@ -41,6 +41,10 @@ import { applyCosmetics } from './render/theme.js';
 import { drawArmory, armoryRects } from './render/armoryScreen.js';
 import { drawProgress } from './render/progressScreen.js';
 import { practiceLesson } from './core/lessons.js';
+import { cleanPlayerName } from './core/settings.js';
+import { boardFor, submitScore, fetchBoard } from './core/leaderboard.js';
+import { drawNameEntry } from './render/nameScreen.js';
+import { drawScores, scoreTabRects } from './render/scoresScreen.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -267,6 +271,13 @@ function applySettings() {
   setLayout(settings.layout);
   localizeLessons();
 }
+function activateSetting(i) {
+  const row = SETTING_ROWS[i];
+  if (row.text) {
+    nameBuffer = settings.name;
+    flow.send('name');
+  } else updateSetting(row.id);
+}
 function updateSetting(id, dir = 1) {
   settings = changeSetting(settings, id, dir);
   saveSettings(storage, settings);
@@ -342,6 +353,48 @@ function currentButtons() {
   return buttonsFor(flow.state, screenInfo());
 }
 
+// Name entry and the online leaderboard.
+let nameBuffer = '';
+let scoresTab = 0;
+let scoresData = { status: 'loading', entries: [] };
+function scoreTabs() {
+  return [
+    { board: `daily-${dateKey()}`, label: "Today's daily" },
+    { board: `survive-${modeId}`, label: `Survive: ${MODES[modeId].name}` },
+  ];
+}
+function loadScores() {
+  const board = scoreTabs()[scoresTab].board;
+  scoresData = { status: 'loading', entries: [] };
+  fetchBoard(board).then((r) => {
+    if (scoreTabs()[scoresTab].board !== board) return; // the player switched tabs meanwhile
+    scoresData = r.ok ? { status: 'ok', entries: r.entries } : { status: 'offline', entries: [] };
+  });
+}
+function openScores() {
+  scoresTab = 0;
+  loadScores();
+  flow.send('scores');
+}
+function saveName() {
+  const n = cleanPlayerName(nameBuffer);
+  if (n.length > 0 && n.length < 3) return audio.typo();
+  settings = { ...settings, name: n };
+  saveSettings(storage, settings);
+  flow.send('back');
+}
+function postScore() {
+  if (!(state.score > 0)) return;
+  if (!settings.name) {
+    report.posted = 'Set a leaderboard name in Settings to post your scores online.';
+    return;
+  }
+  report.posted = 'Posting your score...';
+  const rep = report;
+  submitScore({ board: boardFor(state), name: settings.name, score: state.score, wave: state.wave }).then((r) => {
+    rep.posted = r.ok ? `Posted online as ${settings.name}${r.rank ? `: rank #${r.rank}` : ''}.` : 'Leaderboard offline here (it works on the live site).';
+  });
+}
 function equipSelected(i) {
   if (equip(cosmetics, UNLOCKS[i].id, unlockStats())) {
     saveCosmetics(storage, cosmetics);
@@ -362,6 +415,9 @@ function press(id) {
   }
   if (st === 'settings' && id === 'back') return flow.send('back');
   if (id === 'progress') return flow.send('progress');
+  if (id === 'scores') return openScores();
+  if (st === 'scores' && id === 'back') return flow.send('back');
+  if (st === 'name') return id === 'save' ? saveName() : flow.send('back');
   if (id === 'armory') {
     armorySel = 0;
     return flow.send('armory');
@@ -442,6 +498,7 @@ attachInput(window, (key) => {
     else if (key === 'S') press('settings');
     else if (key === 'P') press('progress');
     else if (key === 'A') press('armory');
+    else if (key === 'L') press('scores');
     return;
   }
   if (flow.state === 'armory') {
@@ -456,7 +513,18 @@ attachInput(window, (key) => {
   }
   if (flow.state === 'settings') {
     if (key === 'Escape') press('back');
-    else if (key === 'Enter' || key === ' ') updateSetting(SETTING_ROWS[settingsSel].id);
+    else if (key === 'Enter' || key === ' ') activateSetting(settingsSel);
+    return;
+  }
+  if (flow.state === 'name') {
+    if (key === 'Escape') press('back');
+    else if (key === 'Enter') saveName();
+    else if (key === 'Backspace') nameBuffer = nameBuffer.slice(0, -1);
+    else if (/^[A-Z]$/.test(key) && nameBuffer.length < 12) nameBuffer += nameBuffer ? key.toLowerCase() : key;
+    return;
+  }
+  if (flow.state === 'scores') {
+    if (key === 'Escape') press('back');
     return;
   }
   if (flow.state === 'modes') {
@@ -551,6 +619,7 @@ function endRun(won) {
     }
   }
   report.unlocked = logRun(state.daily ? 'daily' : 'survive');
+  postScore();
 }
 
 /** Sound, particles and tutorial progress for one typed key (also used for keys replayed after a jam). */
@@ -707,6 +776,14 @@ function drawScreen() {
       drawSettings(ctx, settings, settingsSel, hoverCard('settings'));
       return;
     }
+    if (flow.state === 'name') {
+      drawNameEntry(ctx, nameBuffer, t);
+      return;
+    }
+    if (flow.state === 'scores') {
+      drawScores(ctx, { tabs: scoreTabs(), tab: scoresTab, data: scoresData, myName: settings.name, hover: hoverCard('scores') });
+      return;
+    }
     if (flow.state === 'armory') {
       drawArmory(ctx, { cosmetics, stats: unlockStats(), selected: armorySel, hover: hoverCard('armory'), sprites });
       return;
@@ -821,7 +898,7 @@ function toCanvas(e) {
   return { x: ((e.clientX - r.left) * CONFIG.width) / r.width, y: ((e.clientY - r.top) * CONFIG.height) / r.height };
 }
 function cardAt(stateName, p) {
-  const rects = stateName === 'menu' ? menuRects() : stateName === 'modes' ? modeRects() : stateName === 'settings' ? settingsRects() : stateName === 'armory' ? armoryRects() : stateName === 'upgrade' ? upgradeCardRects() : stateName === 'lessons' ? lessonCardRects() : [];
+  const rects = stateName === 'menu' ? menuRects() : stateName === 'modes' ? modeRects() : stateName === 'settings' ? settingsRects() : stateName === 'armory' ? armoryRects() : stateName === 'scores' ? scoreTabRects(2) : stateName === 'upgrade' ? upgradeCardRects() : stateName === 'lessons' ? lessonCardRects() : [];
   return rects.findIndex((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y - 4 && p.y <= r.y + r.h);
 }
 function hoverCard(stateName) {
@@ -854,7 +931,10 @@ canvas.addEventListener('click', (e) => {
     equipSelected(i);
   } else if (flow.state === 'settings') {
     settingsSel = i;
-    updateSetting(SETTING_ROWS[i].id);
+    activateSetting(i);
+  } else if (flow.state === 'scores') {
+    scoresTab = i;
+    loadScores();
   } else if (flow.state === 'lessons') {
     lessonSel = i;
     openLesson(i);
@@ -873,6 +953,11 @@ window.addEventListener('keydown', (e) => {
     else if (/^[1-4]$/.test(e.key)) menuIndex = Number(e.key) - 1;
     else if (e.key === 'ArrowLeft') cycleMode(-1);
     else if (e.key === 'ArrowRight') cycleMode(1);
+  } else if (flow.state === 'scores') {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      scoresTab = e.key === 'ArrowLeft' ? 0 : 1;
+      loadScores();
+    }
   } else if (flow.state === 'armory') {
     const rects = armoryRects();
     const cur = rects[armorySel];
