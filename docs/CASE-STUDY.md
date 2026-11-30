@@ -22,7 +22,7 @@ The first proposal was target-lock typing: pick a zombie, type its word. An hone
 A headless bot (`tools/bot.js`) types perfectly at a fixed WPM and plays one wave. Running it over 20 seeds gave a measurable curve, and one constant (`speedPerWave`) tuned it. The tests assert the shape (25 WPM cannot clear wave 10; 70 WPM can on most seeds), so balance regressions fail the build.
 
 ## Testing
-199 tests with Node's built-in runner, run on every push by GitHub Actions. Besides ordinary unit tests: invariants checked across 200 seeds (word generator), bad-input tests (corrupted saved profile, storage that throws), and curve tests built on the simulation.
+228 tests with Node's built-in runner, run on every push by GitHub Actions. Besides ordinary unit tests: invariants checked across 200 seeds (word generator), bad-input tests (corrupted saved profile, storage that throws), and curve tests built on the simulation.
 
 ## Process
 Designed with a written spec, a 19-task plan and a ledger of every deviation ("rulings"). Built task by task with tests first. Because the work had to survive switching accounts, the repository carries its own handoff (`docs/dev/CLAUDE.md`, `docs/dev/HANDOFF.md`, the plan and the spec), so a fresh session can continue with the same context.
@@ -54,3 +54,11 @@ Playtesters said the game felt less fair than other typing games. Instead of gue
 3. **Too much typing at once.** Spawning now waits while the letters on screen exceed what you can type in a few seconds at your own measured speed.
 
 Result: a 35 WPM typist with 94% accuracy went from losing every Normal run by wave 6 to reaching about wave 9, and 25 WPM now clears 10 waves of Easy.
+
+## Making it worth coming back to
+Typing sites like Monkeytype keep people practising with clear feedback and small goals. DEADKEY borrows that idea in game form:
+- **Boss waves** give each run a climax. A boss is a phrase, and finishing each word breaks one piece of armour, which reuses the same prefix-fork matcher.
+- **A daily challenge** seeds the game from the date, so everyone gets the same zombies that day; random upgrades are turned off to keep it fair.
+- **The Armory** turns progress (stars, waves, bosses, streaks) into cosmetic rewards.
+- **The progress screen** charts speed and accuracy over recent runs (two charts, never one chart with two axes) and offers a practice lesson built from the player's slowest keys.
+- **An online leaderboard** runs on a Netlify Function with Netlify Blobs. Each score is its own blob whose key encodes the score, so the top ten comes from listing keys, with no read-modify-write on shared data.

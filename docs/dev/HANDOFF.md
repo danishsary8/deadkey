@@ -109,3 +109,9 @@ Not in v1. Keep v1 ready for it:
 - `tools/humanBot.js` + `npm run balance`: realistic typist. Results: Beginner 15 wpm and Easy 25 wpm clear 10 waves; Normal 35 wpm ~wave 9, 42 wpm ~10; Hard 60 wpm ~8.
 - Ruling: spec said runner >= 1.8x walker and "25 WPM perfect bot cannot clear wave 10"; both relaxed (1.5x; wave 16) because the human simulation showed they made the game unfair. 199 tests pass.
 - Still pending from the portfolio setup: create the GitHub repo, push, link Netlify (deadkey-game), check visitor access.
+
+## Update 2026-11-30 (big feature pass)
+- Boss waves (`src/data/bosses.js`, waves.js, state.js `armor` result), juice (debris, corpses, combo meter, flash, music in audio.js), settings screen (`src/core/settings.js`, keyboard layouts in `src/core/keyboard.js` with `localizeLessons`, theme.js), daily challenge (`src/core/daily.js`), history (`src/core/history.js`), unlocks/Armory (`src/core/unlocks.js`, armoryScreen.js), progress + practice (progressScreen.js, `practiceLesson`), leaderboard (`netlify/functions/scores.mjs`, `lib/scoreboard.mjs`, client `src/core/leaderboard.js`, scoresScreen.js, nameScreen.js), PWA (manifest, sw.js, icons; SW registers only top-level https), build to dist (`tools/build.js`), docs/PLAYTEST.md. 228 tests pass.
+- Netlify: build command `node tools/build.js`, publish `dist`; needs `@netlify/blobs` (in package.json dependencies, installed by Netlify). Leaderboard only works on the deployed site.
+- Storage keys: deadkey.settings.v1, deadkey.history.v1, deadkey.daily.v1, deadkey.cosmetics.v1 (plus earlier ones).
+- Not yet verified in a browser: the progress charts with real data, a full daily run to the boss, posting a score online (needs the live site).
