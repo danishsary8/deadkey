@@ -90,3 +90,8 @@ Not in v1. Keep v1 ready for it:
 - `src/core/modes.js`: chill, beginner, easy, normal, hard, nightmare, hardcore. New fields: `wall` (start perimeter), `startWave`, `typoCost` (hardcore), `color`. Best wave per mode saved (`deadkey.best.v1`).
 - New `modes` flow state + `src/render/modeSelect.js` chooser (Survive -> chooser). Wall bar scales to any wall size (label now "WALL").
 - Bug fixed: `mode.spawn` was never applied; the wave runner now multiplies the spawn interval by it. 179 tests pass.
+
+## Update 2026-11-30 (fair play + buttons everywhere)
+- Fairness: per-mode `targetWpm` + `maxAlive`; `minTravelSec` speed cap; `repairWall` after each wave; 3-2-1 `readyMs` countdown (1.8 s start, 1.2 s after resume); hardcore wall 5; nightmare/hardcore toned down (bot: 70 wpm reaches wave ~12 on Nightmare, 90 wpm ~13 on Hardcore). Lessons always get the standard wall (bug fixed).
+- `src/render/buttons.js`: `buttonsFor(screen, info)` gives every screen clickable buttons (Back/Menu, Play, Hand guide, Retry, Next, Pause, Resume/Restart/Quit, Sound/Shake toggles); main.js `press(id)` handles both clicks and keyboard shortcuts.
+- Esc now opens the pause menu (Backspace clears typing). Esc/Enter are `preventDefault`ed: on claude.ai the host page otherwise steals keyboard focus on Esc. 193 tests pass.

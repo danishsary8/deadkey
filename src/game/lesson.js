@@ -1,3 +1,4 @@
+import { CONFIG } from '../config.js';
 import { createWaveRunner } from './waves.js';
 import { createLessonPicker } from '../core/lessons.js';
 import { rollingWpm } from '../core/difficulty.js';
@@ -6,8 +7,11 @@ import { accuracy } from '../core/scoring.js';
 /** Puts a fresh game state into lesson mode: slow walkers, no weapon jam. */
 export function applyLesson(state, lesson) {
   state.lesson = lesson;
-  state.mode = { id: 'lesson', name: lesson.title, speed: lesson.speed, spawn: 1, maxTier: 'easy', family: 0, jamMs: 0, bruteLen: null };
+  state.mode = { id: 'lesson', name: lesson.title, speed: lesson.speed, spawn: 1, maxTier: 'easy', family: 0, jamMs: 0, bruteLen: null, targetWpm: lesson.target, maxAlive: 6 };
   state.wave = 1;
+  // lessons always use the standard wall, whatever survival level was picked last
+  state.perimeterMax = CONFIG.perimeterMax;
+  state.perimeter = CONFIG.perimeterMax;
   return state;
 }
 

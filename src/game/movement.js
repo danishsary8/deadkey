@@ -10,6 +10,15 @@ export function speedFor(type) {
 }
 
 const SNAP_PX = 0.5;
+const REACTION_SEC = 1.5;
+
+/**
+ * Fairness floor: the fewest seconds a zombie with this word may take to cross the field.
+ * Enough for a typist at the mode's target speed to notice it and type the whole word.
+ */
+export function minTravelSec(word, mode) {
+  return REACTION_SEC + (word.length * 12) / (mode.targetWpm ?? 25);
+}
 
 /**
  * Walks every zombie left along its lane, spends any knockback by pushing it
@@ -22,7 +31,8 @@ export function stepZombies(state, dtSec) {
 
   for (const z of state.zombies) {
     const speed = speedFor(z.type) * CONFIG.laneSpeedScale * (1 + CONFIG.speedPerWave * (state.wave - 1)) * state.mode.speed * speedMultiplier(state, z);
-    z.vx = -speed;
+    const fairCap = (CONFIG.spawnX - CONFIG.breachX) / minTravelSec(z.word, state.mode);
+    z.vx = -Math.min(speed, fairCap);
     z.vy = 0;
 
     let push = 0;

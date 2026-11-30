@@ -2,13 +2,13 @@ const TRANSITIONS = {
   menu: { start: 'playing', learn: 'lessons', howto: 'howto', modes: 'modes' },
   modes: { start: 'playing', back: 'menu' },
   howto: { back: 'menu', toLessons: 'lessons', toIntro: 'intro' },
-  lessons: { back: 'menu', open: 'intro' },
+  lessons: { back: 'menu', open: 'intro', howto: 'howto' },
   intro: { go: 'playing', back: 'lessons', howto: 'howto' },
   lessonResult: { retry: 'intro', back: 'lessons' },
   playing: { blur: 'paused', waveClear: 'upgrade', over: 'report', lessonDone: 'lessonResult' },
-  paused: { focus: 'playing' },
+  paused: { focus: 'playing', quit: 'menu', toLessons: 'lessons' },
   upgrade: { picked: 'playing' },
-  report: { again: 'playing' },
+  report: { again: 'playing', quit: 'menu', modes: 'modes' },
 };
 
 /** The screen state machine. Events that don't apply to the current state are ignored. */

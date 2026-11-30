@@ -36,7 +36,7 @@ export const RULES = [
   { key: 'oops', text: 'A wrong key jams your gun for a moment. Accuracy beats speed.' },
   { key: 'wall', text: 'Zombies that reach the red line break your wall. 10 breaks and it is over.' },
   { key: 'Space', text: 'Type 25 keys with no mistake, then press Space to blast every zombie back.' },
-  { key: 'Esc', text: 'Esc or Backspace clears what you typed.' },
+  { key: 'Esc', text: 'Backspace clears what you typed. Esc pauses the game.' },
 ];
 
 export const HOWTO_PAGES = [

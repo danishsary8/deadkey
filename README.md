@@ -44,6 +44,14 @@ During lessons, the bottom bar names the finger for the next key. Streaks of cor
 
 Your best wave on each level is saved. Bot check (first wave a perfect typist loses half the wall): Chill 10 wpm ~14; Beginner 15 wpm ~13; Easy 25 wpm ~10; Normal 40 wpm ~12; Hard 55 wpm ~9; Nightmare 70 wpm ~7; Hardcore 70 wpm ~6.
 
+## Fair play rules
+
+- **3-2-1 countdown** before every run and lesson (and a short one after resuming), so nobody is caught cold.
+- **Fair speed cap:** a zombie never crosses the field faster than a typist at the level's target speed could read and type its word (`minTravelSec` in `src/game/movement.js`).
+- **Screen cap:** each level limits how many zombies can be alive at once (Chill 3 up to 7 on the top levels).
+- **Wall repair:** clearing a wave gives one wall point back.
+- **Lessons** always use the standard 10-point wall, whatever survival level was picked.
+
 ## Play
 
 Open `index.html` through any static server, for example:
@@ -55,7 +63,8 @@ npx serve .      # or: python3 -m http.server
 | Key | Action |
 |---|---|
 | Letters | Type zombie words |
-| Backspace / Esc | Clear what you typed |
+| Backspace | Clear what you typed |
+| Esc | Pause menu: Resume, Restart, Quit (every screen also has clickable Back / action buttons) |
 | Space | Fire OVERDRIVE (charges after 25 correct keys in a row) |
 | Enter | Start, resume, try again, play the selected lesson |
 | Arrow keys / 1 / 2 | Title screen: pick Learn or Survive, change difficulty; lesson map: move |

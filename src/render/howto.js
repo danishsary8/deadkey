@@ -139,21 +139,14 @@ function header(ctx, page) {
   drawText(ctx, p.sub, W / 2, 96, { s: 2.6, color: DIM, align: 'center' });
 }
 
-function footer(ctx, page, nowMs) {
+function footer(ctx, page) {
+  // page dots sit in the middle of the button bar
   HOWTO_PAGES.forEach((_, i) => {
     ctx.beginPath();
-    ctx.arc(W / 2 - (HOWTO_PAGES.length - 1) * 11 + i * 22, 640, i === page ? 6 : 4, 0, Math.PI * 2);
+    ctx.arc(W / 2 - (HOWTO_PAGES.length - 1) * 11 + i * 22, 674, i === page ? 6 : 4, 0, Math.PI * 2);
     ctx.fillStyle = i === page ? '#22e6ff' : '#2a3550';
     ctx.fill();
   });
-  const last = page === HOWTO_PAGES.length - 1;
-  const blink = Math.floor(nowMs / 600) % 2;
-  drawText(ctx, last ? 'Press Enter to start' : 'Press Enter for the next page', W / 2, 674, {
-    s: 3,
-    color: blink ? '#ffb020' : '#ffd37a',
-    align: 'center',
-  });
-  drawText(ctx, 'Left / Right: page    Esc: back', W - 28, 632, { s: 2, color: '#56657f', align: 'right' });
 }
 
 function drawHandsPage(ctx, nowMs) {
@@ -207,5 +200,5 @@ export function drawHowTo(ctx, page, nowMs) {
   header(ctx, page);
   if (page === 0) drawHandsPage(ctx, nowMs);
   else drawRulesPage(ctx);
-  footer(ctx, page, nowMs);
+  footer(ctx, page);
 }

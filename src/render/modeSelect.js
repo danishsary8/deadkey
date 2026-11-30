@@ -54,8 +54,5 @@ export function drawModeSelect(ctx, selected, bests, nowMs, hover = -1) {
     });
   });
 
-  const m = MODES[MODE_ORDER[selected]];
-  const blink = Math.floor(nowMs / 600) % 2;
-  drawText(ctx, `Press Enter to play ${m.name}`, W / 2, 640, { s: 3.2, color: blink ? m.color : '#ffd37a', align: 'center' });
-  drawText(ctx, 'Up / Down or 1-7 to choose     Esc: back', W / 2, 686, { s: 2.2, color: '#56657f', align: 'center' });
+  drawText(ctx, 'Up / Down or 1-7 to choose, or click a level', W / 2, 622, { s: 2.2, color: '#56657f', align: 'center' });
 }

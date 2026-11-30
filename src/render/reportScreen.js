@@ -52,6 +52,5 @@ export function drawReportScreen(ctx, report) {
     drawText(ctx, `${d.beforeMs} ms to ${d.afterMs} ms  ${d.trend}`, 810, y + 4, { s: 3, color: c });
   });
 
-  const blink = Math.floor(performance.now() / 500) % 2;
-  drawText(ctx, 'Press Enter to try again', W / 2, 620, { s: 4, color: blink ? '#ffb020' : '#ffd37a', align: 'center', shadow: '#4a2e00' });
+
 }

@@ -1,6 +1,6 @@
 import { startLoop } from './game/gameLoop.js';
 import { attachInput } from './game/input.js';
-import { applyKey, createState } from './game/state.js';
+import { applyKey, createState, repairWall } from './game/state.js';
 import { stepZombies } from './game/movement.js';
 import { separate } from './game/separation.js';
 import { createWaveDirector, createWavePicker } from './game/waves.js';
@@ -24,12 +24,15 @@ import { createAudio } from './audio/audio.js';
 import { decayTrauma, drawParticles, floatText, shakeOffset, spawnBurst, stepParticles } from './render/effects.js';
 import { drawText, textWidth } from './render/pixel.js';
 import { drawHowTo } from './render/howto.js';
+import { buttonAt, buttonsFor, drawButtons } from './render/buttons.js';
 import { HOWTO_PAGES, streakCallout } from './core/howto.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
+const READY_MS = 1800; // 3-2-1 before zombies move, so nobody is caught cold
+const RESUME_MS = 1200;
 const REPORT_LOCK_MS = 800; // ignore keys right after game over so fast typing can't skip the report
 
 const rng = createRng(Date.now());
@@ -78,13 +81,18 @@ let reduceFx = false;
 const audio = createAudio();
 const KILL_COLOR = { walker: '#3ddc84', runner: '#ff3b5c', brute: '#8fa0ba', bomber: '#ff9f1a' };
 
-function restart() {
+function freshSurvival() {
   state = newRun();
+  state.readyMs = READY_MS;
   pick = null;
   report = null;
   overAt = 0;
-  flow.send('again');
+  particles = [];
   director = createWaveDirector({ rng, makePicker, startWave: state.mode.startWave ?? 1 });
+}
+function restart() {
+  freshSurvival();
+  flow.send('again');
 }
 let pick = null;
 const flow = createFlow();
@@ -151,9 +159,7 @@ function chooseMode(i) {
   startSurvival();
 }
 function startSurvival() {
-  state = newRun();
-  particles = [];
-  director = createWaveDirector({ rng, makePicker, startWave: state.mode.startWave ?? 1 });
+  freshSurvival();
   flow.send('start');
 }
 function openLessons() {
@@ -166,14 +172,112 @@ function openLesson(i) {
   lessonIndex = i;
   flow.send('open');
 }
-function startLesson() {
+function freshLesson() {
   const lesson = LESSONS[lessonIndex];
   state = applyLesson(newRun(), lesson);
+  state.readyMs = READY_MS;
   lessonRun = createLessonRun(lesson, rng);
   lessonOutcome = null;
   particles = [];
   overAt = 0;
+}
+function startLesson() {
+  freshLesson();
   flow.send('go');
+}
+// Pause menu actions.
+function pauseGame() {
+  flow.send('blur');
+}
+function resumeGame() {
+  if (flow.state !== 'paused') return;
+  state.readyMs = Math.max(state.readyMs ?? 0, RESUME_MS);
+  flow.send('focus');
+}
+function restartRun() {
+  if (state.lesson) freshLesson();
+  else freshSurvival();
+  flow.send('focus');
+}
+function quitRun() {
+  if (state.lesson) {
+    lessonSel = lessonIndex;
+    flow.send('toLessons');
+  } else flow.send('quit');
+}
+function toggleSound() {
+  audio.setMuted(!audio.muted);
+}
+function toggleShake() {
+  reduceFx = !reduceFx;
+}
+
+/** What the buttons on the current screen need to know. */
+function screenInfo() {
+  return {
+    muted: audio.muted,
+    shake: !reduceFx,
+    modeName: MODES[MODE_ORDER[modeSel]]?.name,
+    lessonNumber: LESSONS[lessonSel]?.id,
+    lessonOpen: isUnlocked(progress, lessonSel),
+    page: howtoPage,
+    pages: HOWTO_PAGES.length,
+    hasNext: !!lessonOutcome && lessonOutcome.result.completed && lessonIndex < LESSONS.length - 1,
+    lesson: !!state.lesson,
+  };
+}
+function currentButtons() {
+  return buttonsFor(flow.state, screenInfo());
+}
+
+/** Runs a button (from a click or its keyboard shortcut). */
+function press(id) {
+  const st = flow.state;
+  if (id === 'sound') return toggleSound();
+  if (id === 'shake') return toggleShake();
+  if (st === 'modes') {
+    if (id === 'back') flow.send('back');
+    else if (id === 'play') chooseMode(modeSel);
+  } else if (st === 'lessons') {
+    if (id === 'back') flow.send('back');
+    else if (id === 'howto') openHowTo('lessons');
+    else if (id === 'play') openLesson(lessonSel);
+  } else if (st === 'howto') {
+    if (id === 'back') leaveHowTo(false);
+    else if (id === 'prev') howtoPage = Math.max(0, howtoPage - 1);
+    else if (id === 'next') {
+      if (howtoPage < HOWTO_PAGES.length - 1) howtoPage += 1;
+      else leaveHowTo(true);
+    }
+  } else if (st === 'intro') {
+    if (id === 'back') flow.send('back');
+    else if (id === 'howto') openHowTo('intro');
+    else if (id === 'start') startLesson();
+  } else if (st === 'lessonResult') {
+    if (performance.now() - overAt < REPORT_LOCK_MS) return;
+    if (id === 'lessons') {
+      lessonSel = lessonIndex;
+      flow.send('back');
+    } else if (id === 'retry') flow.send('retry');
+    else if (id === 'next') {
+      if (screenInfo().hasNext) lessonIndex += 1;
+      flow.send('retry');
+    }
+  } else if (st === 'playing') {
+    if (id === 'pause') pauseGame();
+  } else if (st === 'paused') {
+    if (id === 'resume') resumeGame();
+    else if (id === 'restart') restartRun();
+    else if (id === 'quit') quitRun();
+  } else if (st === 'report') {
+    if (performance.now() - overAt < REPORT_LOCK_MS) return;
+    if (id === 'again') restart();
+    else if (id === 'menu') flow.send('quit');
+    else if (id === 'modes') {
+      modeSel = MODE_ORDER.indexOf(modeId);
+      flow.send('modes');
+    }
+  }
 }
 function finishLesson(completed) {
   if (overAt) return;
@@ -204,13 +308,14 @@ attachInput(window, (key) => {
     return;
   }
   if (flow.state === 'modes') {
-    if (key === 'Enter') chooseMode(modeSel);
-    else if (key === 'Escape') flow.send('back');
+    if (key === 'Enter') press('play');
+    else if (key === 'Escape') press('back');
     return;
   }
   if (flow.state === 'lessons') {
-    if (key === 'Enter') openLesson(lessonSel);
-    else if (key === 'Escape') flow.send('back');
+    if (key === 'Enter') press('play');
+    else if (key === 'Escape') press('back');
+    else if (key === 'H') press('howto');
     return;
   }
   if (flow.state === 'howto') {
@@ -229,19 +334,13 @@ attachInput(window, (key) => {
     return;
   }
   if (flow.state === 'lessonResult') {
-    if (performance.now() - overAt < REPORT_LOCK_MS) return;
-    if (key === 'Escape') {
-      lessonSel = lessonIndex;
-      flow.send('back');
-    } else if (key === 'R') flow.send('retry');
-    else if (key === 'Enter') {
-      if (lessonOutcome.result.completed && lessonIndex < LESSONS.length - 1) lessonIndex += 1;
-      flow.send('retry');
-    }
+    const id = { Escape: 'lessons', R: 'retry', Enter: 'next' }[key];
+    if (id) press(id);
     return;
   }
   if (flow.state === 'paused') {
-    if (key === 'Enter') flow.send('focus');
+    const id = { Enter: 'resume', Escape: 'resume', R: 'restart', Q: 'quit' }[key];
+    if (id) press(id);
     return;
   }
   if (flow.state === 'upgrade') {
@@ -254,6 +353,8 @@ attachInput(window, (key) => {
     return;
   }
   if (flow.state === 'playing') {
+    if (key === 'Escape') return pauseGame();
+    if ((state.readyMs ?? 0) > 0) return; // countdown: keys do nothing yet
     const before = state.score;
     const res = applyKey(state, key, performance.now());
     const wasDone = tutorial.done;
@@ -292,7 +393,10 @@ attachInput(window, (key) => {
       }
     }
   }
-  if (flow.state === 'report' && key === 'Enter' && performance.now() - overAt > REPORT_LOCK_MS) restart();
+  if (flow.state === 'report') {
+    const id = { Enter: 'again', Q: 'menu', L: 'modes' }[key];
+    if (id) press(id);
+  }
 });
 
 startLoop({
@@ -322,13 +426,17 @@ startLoop({
         );
         report.modeName = state.mode.name;
         report.modeColor = state.mode.color;
-        report.newBest = recordBest(bests, state.mode.id, { wave: state.wave, score: state.score }) && state.score > 0;
+        report.newBest = state.score > 0 && recordBest(bests, state.mode.id, { wave: state.wave, score: state.score }); // a run with no kills is not a best
         try {
           storage.setItem(BESTS_KEY, serializeBests(bests));
         } catch {
           // not saved
         }
       }
+      return;
+    }
+    if (flow.state === 'playing' && (state.readyMs ?? 0) > 0) {
+      state.readyMs = Math.max(0, state.readyMs - dt * 1000);
       return;
     }
     if (performance.now() < hitStopUntil) return;
@@ -349,6 +457,7 @@ startLoop({
     const ev = director.update(dt * 1000, state).event;
     if (ev === 'waveClear') {
       saveProfile(storage, profile);
+      if (repairWall(state)) particles.push(floatText(CONFIG.width - 114, 76, '+1 wall', '#39ff88'));
       const offers = offerMutations(rng, state.mutations);
       if (offers.length) {
         pick = createPick(offers);
@@ -370,6 +479,13 @@ startLoop({
     separate(state.zombies, CONFIG.laneGapPx, dt);
   },
   render() {
+    drawScreen();
+    const bs = currentButtons();
+    drawButtons(ctx, bs, buttonAt(bs, mouse)?.id ?? null);
+  },
+});
+
+function drawScreen() {
     const t = performance.now();
     if (flow.state === 'menu') {
       drawMenu(ctx, t, { index: menuIndex, modeName: MODES[modeId].name, modeColor: MODES[modeId].color, best: bestOf(bests, modeId), stars: totalStars(progress), hover: hoverCard('menu') });
@@ -413,21 +529,32 @@ startLoop({
       // tips live in the bottom strip under the buffer panel so they never cover a zombie
       if (hint) drawText(ctx, hint, CONFIG.width / 2, CONFIG.height - 12, { baseline: 'middle', s: textWidth(hint, 2.6) <= 1200 ? 2.6 : 2, color: '#ffd37a', align: 'center' });
     }
+    if (flow.state === 'playing' && state.readyMs > 0) drawCountdown(state.readyMs);
     if (flow.state === 'paused') drawPause(ctx);
     if (flow.state === 'upgrade') drawUpgradeScreen(ctx, pick, state.wave, performance.now(), hoverCard('upgrade'));
     if (flow.state === 'report') drawReportScreen(ctx, report);
-  },
-});
+}
+
+/** Big 3-2-1 in the middle of the field before zombies start moving. */
+function drawCountdown(ms) {
+  const n = Math.ceil(ms / 600);
+  const k = (ms % 600) / 600; // 1 -> 0 within each number
+  const cx = (CONFIG.breachX + CONFIG.width) / 2;
+  ctx.globalAlpha = 0.35 + 0.65 * k;
+  drawText(ctx, String(n), cx, CONFIG.turret.y - 30, { s: 12 + 4 * k, color: '#ffd37a', align: 'center', baseline: 'middle', shadow: '#05070d' });
+  ctx.globalAlpha = 1;
+  drawText(ctx, 'Get ready: fingers on the home row', cx, CONFIG.turret.y + 60, { s: 2.8, color: '#c9d6ea', align: 'center', baseline: 'middle', shadow: '#05070d' });
+}
 
 // F2 toggles sound (letters are all used for typing, so the mute key is not a letter).
 window.addEventListener('keydown', (e) => {
   if (e.key === 'F2') {
     e.preventDefault();
-    audio.setMuted(!audio.muted);
+    toggleSound();
   }
   if (e.key === 'F3') {
     e.preventDefault();
-    reduceFx = !reduceFx;
+    toggleShake();
   }
 });
 
@@ -451,11 +578,14 @@ function hoverCard(stateName) {
 }
 canvas.addEventListener('mousemove', (e) => {
   Object.assign(mouse, toCanvas(e));
-  canvas.style.cursor = cardAt(flow.state, mouse) >= 0 ? 'pointer' : 'default';
+  canvas.style.cursor = buttonAt(currentButtons(), mouse) || cardAt(flow.state, mouse) >= 0 ? 'pointer' : 'default';
 });
+canvas.addEventListener('mouseleave', () => Object.assign(mouse, { x: -1, y: -1 }));
 canvas.addEventListener('click', (e) => {
-  if (flow.state === 'paused') flow.send('focus');
+  window.focus(); // take keyboard focus back if the page around the game grabbed it
   const p = toCanvas(e);
+  const b = buttonAt(currentButtons(), p);
+  if (b) return press(b.id);
   const i = cardAt(flow.state, p);
   if (i < 0) return;
   if (flow.state === 'menu') {

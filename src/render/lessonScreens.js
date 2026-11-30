@@ -64,7 +64,7 @@ export function drawLessons(ctx, progress, selected, hover = -1) {
       if (i === selected) drawText(ctx, 'Enter to play', x + w - 16, y + h - 26, { s: 2, color: DIM, align: 'right', baseline: 'middle' });
     } else drawText(ctx, 'Locked', x + 18, y + h - 26, { s: 2.2, color: '#44516e', baseline: 'middle' });
   });
-  drawText(ctx, 'Arrow keys to move   Enter to play   Esc to go back', W / 2, 668, { s: 2.4, color: '#6f7f9c', align: 'center' });
+  drawText(ctx, 'Arrow keys to move, or click a lesson', W / 2, 600, { s: 2.4, color: '#6f7f9c', align: 'center' });
 }
 
 /** The screen before a lesson: which keys are new, the goal, and a tip. */
@@ -88,8 +88,7 @@ export function drawLessonIntro(ctx, lesson, progress) {
   goal.forEach((g, i) => drawText(ctx, g, W / 2, 490 + i * 34, { s: 2.6, color: DIM, align: 'center' }));
   const best = starsOf(progress, lesson);
   for (let k = 0; k < 3; k++) drawStar(ctx, W / 2 - 40 + k * 40, 570, 14, k < best);
-  drawText(ctx, 'Press Enter to start', W / 2, 636, { s: 3.6, color: '#ffb020', align: 'center' });
-  drawText(ctx, 'H: hand guide     Esc to go back', W / 2, 678, { s: 2.4, color: '#6f7f9c', align: 'center' });
+
 }
 
 /** The screen after a lesson. `hasNext` says whether Enter moves on to the next lesson. */
@@ -114,8 +113,7 @@ export function drawLessonResult(ctx, lesson, result, stars, hasNext, newStars) 
   const hint =
     stars >= 3 ? 'Perfect run.' : ok ? `For 3 stars: 95% accuracy and ${lesson.target} wpm. Accuracy first, speed follows.` : 'Slow down and look for the glowing key.';
   drawText(ctx, hint, W / 2, 470, { s: 2.8, color: '#c9d6ea', align: 'center' });
-  drawText(ctx, hasNext ? 'Enter: next lesson' : 'Enter: play again', W / 2, 540, { s: 3.6, color: '#ffb020', align: 'center' });
-  drawText(ctx, 'R: retry    Esc: all lessons', W / 2, 590, { s: 2.6, color: '#6f7f9c', align: 'center' });
+
 }
 
 export const LESSON_BOTTOM_Y = CONFIG.height - 136;

@@ -155,3 +155,10 @@ export function applyKey(state, key, nowMs) {
   if (state.mode.typoCost) state.perimeter = Math.max(0, state.perimeter - state.mode.typoCost);
   return { kind: 'typo' };
 }
+
+/** After a cleared wave the wall gets one point back (never above its maximum). Returns whether it grew. */
+export function repairWall(state) {
+  if (state.perimeter >= state.perimeterMax) return false;
+  state.perimeter += 1;
+  return true;
+}

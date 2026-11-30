@@ -49,6 +49,7 @@ export function createWaveRunner(spec, rng, pickWord) {
       if (runner.done) return;
       acc += dtMs;
       if (acc < spec.spawnIntervalMs * (state.mode?.spawn ?? 1)) return;
+      if (state.zombies.length >= (state.mode?.maxAlive ?? Infinity)) return; // never flood the screen
       const type = queue[runner.spawned];
       const word = pickWord(rng, type, state.zombies.map((z) => z.word));
       if (word === null) return;

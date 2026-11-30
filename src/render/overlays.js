@@ -65,6 +65,6 @@ export function drawMenu(ctx, nowMs, { index, modeName, modeColor = '#ffb020', b
 export function drawPause(ctx) {
   dim(ctx, 0.92);
   const W = CONFIG.width;
-  drawText(ctx, 'PAUSED', W / 2, 300, { s: 10, color: '#e8f1ff', align: 'center', shadow: '#1d2740' });
-  drawText(ctx, 'Press Enter or click to resume', W / 2, 400, { s: 3, color: '#ffb020', align: 'center' });
+  drawText(ctx, 'Paused', W / 2, 150, { s: 9, color: '#e8f1ff', align: 'center', shadow: '#1d2740' });
+  drawText(ctx, 'Take a breath. Rest your fingers on the home row.', W / 2, 250, { s: 2.6, color: '#8fa0ba', align: 'center' });
 }

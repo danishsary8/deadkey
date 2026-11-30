@@ -20,7 +20,12 @@ export function attachInput(target, onKey) {
   function handler(e) {
     const key = keyEventToKey(e);
     if (key === null) return;
-    if (key === ' ' || key === 'Backspace') e.preventDefault();
+    // Space/Backspace would scroll or navigate; Esc/Enter would reach the page around the game
+    // (on some hosts Esc moves keyboard focus away), so the game keeps all four.
+    if (key === ' ' || key === 'Backspace' || key === 'Escape' || key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     onKey(key);
   }
   target.addEventListener('keydown', handler);
