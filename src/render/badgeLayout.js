@@ -25,3 +25,10 @@ export function layoutBadges(items) {
   }
   return new Map(placed.map((p) => [p.id, { x: p.x, y: p.y }]));
 }
+
+/** Moves a badge so its whole rectangle sits inside the field; off-screen zombies get a badge on the nearest edge. */
+export function clampToField(item, field) {
+  const x = Math.min(field.right - item.w / 2, Math.max(field.left + item.w / 2, item.x));
+  const y = Math.min(field.bottom - item.h / 2, Math.max(field.top + item.h / 2, item.y));
+  return { ...item, x, y };
+}

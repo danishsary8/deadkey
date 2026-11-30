@@ -118,7 +118,7 @@ const LOOK = { player: 28, walker: 20, runner: 14, brute: 32, bomber: 20 };
 export function createCodeSprites() {
   return {
     /** Draws one character centred at (x, y) facing `facing` radians. */
-    draw(ctx, kind, { x, y, facing, frame, lit, gold }) {
+    draw(ctx, kind, { x, y, facing, frame, lit, gold, pop = 0 }) {
       const paint = PAINT[kind] ?? PAINT.walker;
       const scale = (LOOK[kind] ?? 20) / 20;
       ctx.save();
@@ -136,7 +136,8 @@ export function createCodeSprites() {
         ctx.stroke();
       }
       ctx.rotate(facing);
-      ctx.scale(scale, scale);
+      // squash-and-stretch pop when hit: stretches along the facing direction, eases back over ~180 ms
+      ctx.scale(scale * (1 + 0.25 * pop), scale * (1 - 0.2 * pop));
       paint(ctx, frame % 2);
       ctx.restore();
     },

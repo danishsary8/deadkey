@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.js';
 import { litIds, nextKeys } from '../core/matcher.js';
 import { createCodeSprites } from './characters.js';
-import { layoutBadges } from './badgeLayout.js';
+import { clampToField, layoutBadges } from './badgeLayout.js';
 import { chip, drawBufferPanel, drawOverdrive, drawPerimeter, drawTopBar } from './hud.js';
 
 const MONO = '"JetBrains Mono", monospace';
@@ -100,16 +100,22 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   for (const z of state.zombies) {
     const isLit = litSet.has(z.id);
     const face = Math.atan2(ty - z.y, tx - z.x);
-    sprites.draw(ctx, z.type, { x: z.x, y: z.y, facing: face, frame: Math.floor(nowMs / 220 + z.id) % 2, lit: isLit, gold: !!z.gold });
+    sprites.draw(ctx, z.type, { x: z.x, y: z.y, facing: face, frame: Math.floor(nowMs / 220 + z.id) % 2, lit: isLit, gold: !!z.gold, pop: Math.max(0, 1 - (nowMs - (z.hitAtMs ?? -1e9)) / 180) });
   }
 
-  const items = state.zombies.map((z) => ({
-    id: z.id,
-    x: z.x,
-    y: z.y - (SIZE[z.type] ?? 20) - 26,
-    w: badgeWidth(ctx, z.word, nextMap.get(z.id)) + (z.gold ? 30 : 0),
-    h: BADGE_H,
-  }));
+  const field = { left: 16, right: CONFIG.width - 16, top: 96, bottom: 548 };
+  const items = state.zombies.map((z) =>
+    clampToField(
+      {
+        id: z.id,
+        x: z.x,
+        y: z.y - (SIZE[z.type] ?? 20) - 26,
+        w: badgeWidth(ctx, z.word, nextMap.get(z.id)) + (z.gold ? 30 : 0),
+        h: BADGE_H,
+      },
+      field,
+    ),
+  );
   const spots = layoutBadges(items);
   for (const z of state.zombies) {
     const p = spots.get(z.id);

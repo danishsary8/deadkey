@@ -66,6 +66,8 @@ let overAt = 0;
 let report = null;
 let particles = [];
 let trauma = 0;
+let hitStopUntil = 0; // real-time ms: a tiny freeze on kills (game-feel hit-stop)
+let reduceFx = false;
 const audio = createAudio();
 const KILL_COLOR = { walker: '#3ddc84', runner: '#ff3b5c', brute: '#8fa0ba', bomber: '#ff9f1a' };
 
@@ -126,6 +128,7 @@ attachInput(window, (key) => {
       const color = res.gold ? '#ffc933' : KILL_COLOR[res.type] ?? '#fff';
       particles.push(...spawnBurst(rng, res.at.x, res.at.y, color, res.blastIds ? 36 : 16, res.blastIds ? 420 : 240));
       particles.push(floatText(res.at.x, res.at.y - 30, `+${state.score - before}`, res.gold ? '#ffc933' : '#e8f1ff'));
+      hitStopUntil = performance.now() + (reduceFx ? 0 : res.blastIds ? 120 : 50);
       if (res.blastIds) {
         audio.explosion();
         trauma = Math.min(1, trauma + 0.7);
@@ -162,6 +165,7 @@ startLoop({
       }
       return;
     }
+    if (performance.now() < hitStopUntil) return;
     if (!tickRun(flow, state, dt * 1000)) return;
     const ev = director.update(dt * 1000, state).event;
     if (ev === 'waveClear') {
@@ -187,7 +191,7 @@ startLoop({
     separate(state.zombies, 36, dt);
   },
   render() {
-    const sh = shakeOffset(trauma, performance.now() / 1000);
+    const sh = reduceFx ? { x: 0, y: 0 } : shakeOffset(trauma, performance.now() / 1000);
     ctx.save();
     ctx.translate(sh.x, sh.y);
     drawFrame(ctx, state, performance.now());
@@ -197,7 +201,7 @@ startLoop({
     ctx.font = '500 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(`F2  SOUND ${audio.muted ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 14);
+    ctx.fillText(`F2 SOUND ${audio.muted ? 'OFF' : 'ON'}   F3 SHAKE ${reduceFx ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 14);
     if (flow.state === 'playing') {
       const hint = tutorialHint(tutorial, state, performance.now());
       if (hint) {
@@ -228,6 +232,10 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'F2') {
     e.preventDefault();
     audio.setMuted(!audio.muted);
+  }
+  if (e.key === 'F3') {
+    e.preventDefault();
+    reduceFx = !reduceFx;
   }
 });
 

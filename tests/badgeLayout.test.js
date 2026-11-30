@@ -16,3 +16,15 @@ test('a lone badge keeps its preferred position', () => {
   const pos = layoutBadges([{ id: 7, x: 123, y: 456, w: 90, h: 30 }]);
   assert.deepEqual(pos.get(7), { x: 123, y: 456 });
 });
+
+import { clampToField } from '../src/render/badgeLayout.js';
+
+test('clampToField keeps a badge fully inside the field (edge indicator for off-screen zombies)', () => {
+  const field = { left: 16, right: 1264, top: 96, bottom: 548 };
+  const a = clampToField({ id: 1, x: -300, y: -50, w: 100, h: 30 }, field);
+  assert.deepEqual([a.x, a.y], [66, 111]);
+  const b = clampToField({ id: 2, x: 5000, y: 9000, w: 100, h: 30 }, field);
+  assert.deepEqual([b.x, b.y], [1214, 533]);
+  const c = clampToField({ id: 3, x: 600, y: 300, w: 100, h: 30 }, field);
+  assert.deepEqual([c.x, c.y], [600, 300]);
+});

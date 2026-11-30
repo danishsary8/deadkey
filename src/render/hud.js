@@ -33,7 +33,7 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `500 11px ${MONO}`;
+  ctx.font = `500 13px ${MONO}`;
   ctx.fillStyle = '#8fa0ba';
   ctx.fillText(jammed ? 'WEAPON JAMMED' : 'BUFFER', x + 18, y + 22);
   ctx.font = `700 32px ${MONO}`;
@@ -47,7 +47,7 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
   ctx.fillStyle = '#1f3355';
   ctx.fillRect(x + 190, y + 14, 1, 44);
 
-  ctx.font = `500 11px ${MONO}`;
+  ctx.font = `500 13px ${MONO}`;
   ctx.fillStyle = '#8fa0ba';
   const label =
     lit.length > 0
@@ -74,7 +74,7 @@ export function drawPerimeter(ctx, state) {
   const x = CONFIG.width - 24 - 10 * 17;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `500 11px ${MONO}`;
+  ctx.font = `500 13px ${MONO}`;
   ctx.fillStyle = '#8fa0ba';
   ctx.fillText('PERIMETER', x, 28);
   for (let i = 0; i < CONFIG.perimeterMax; i++) {
@@ -98,19 +98,19 @@ export function drawTopBar(ctx, state) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   for (const [label, value] of items) {
-    ctx.font = `500 11px ${MONO}`;
+    ctx.font = `500 13px ${MONO}`;
     ctx.fillStyle = '#8fa0ba';
-    ctx.fillText(label, x, 28);
-    ctx.font = `700 22px ${MONO}`;
+    ctx.fillText(label, x, 26);
+    ctx.font = `700 28px ${MONO}`;
     ctx.fillStyle = label === 'COMBO' && state.combo >= 10 ? '#ffb020' : '#e8f1ff';
-    ctx.fillText(value, x, 54);
-    x += Math.max(90, ctx.measureText(value).width + 36);
+    ctx.fillText(value, x, 56);
+    x += Math.max(100, ctx.measureText(value).width + 40);
   }
   const bw = x - 24;
   ctx.fillStyle = '#2a3550';
-  ctx.fillRect(24, 66, bw, 6);
+  ctx.fillRect(24, 68, bw, 6);
   ctx.fillStyle = '#22e6ff';
-  ctx.fillRect(24, 66, bw * Math.min(1, Math.max(0, state.waveProgress ?? 0)), 6);
+  ctx.fillRect(24, 68, bw * Math.min(1, Math.max(0, state.waveProgress ?? 0)), 6);
 }
 
 /** Overdrive charge: fills as correct keys chain; flashes when ready to fire with Space. */
@@ -121,7 +121,7 @@ export function drawOverdrive(ctx, state, nowMs) {
   const k = Math.min(1, state.streak / CONFIG.overdriveKeys);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `500 11px ${MONO}`;
+  ctx.font = `500 13px ${MONO}`;
   ctx.fillStyle = '#8fa0ba';
   ctx.fillText(state.overdriveReady ? 'OVERDRIVE READY' : 'OVERDRIVE', x, y - 8);
   ctx.fillStyle = '#2a3550';

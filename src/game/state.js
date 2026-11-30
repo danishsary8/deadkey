@@ -106,6 +106,7 @@ export function applyKey(state, key, nowMs) {
     for (const z of state.zombies) {
       if (r.litIds.includes(z.id)) {
         const boost = hasMutation(state, 'overclock') && state.combo >= 10 ? 2 : 1;
+        z.hitAtMs = nowMs;
         z.knockback += CONFIG.knockbackPerHit * boost * (1 - ENEMY_TYPES[z.type].knockbackResist);
       }
     }
