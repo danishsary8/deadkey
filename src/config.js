@@ -16,6 +16,7 @@ export const CONFIG = {
   profileStorageKey: 'deadkey.profile.v1',
 
   // Tunables (designer's calls, adjust in Task 19)
+  speedPerWave: 0.07,
   slowFieldRadius: 420,
   knockbackPerHit: 18,
   knockbackDecayMs: 400,

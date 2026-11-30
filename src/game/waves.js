@@ -69,12 +69,12 @@ export function isWaveClear(runner, state) {
  * BREATHING_MS, then start the next. update() returns { event } where event is
  * 'waveClear' or 'waveStart' on the tick it happens.
  */
-export function createWaveDirector({ rng, pickWord, makePicker }) {
+export function createWaveDirector({ rng, pickWord, makePicker, startWave = 1 }) {
   const pickerFor = (spec, wave) => (makePicker ? makePicker(rng, spec, wave) : pickWord);
   const d = {
-    wave: 1,
+    wave: startWave,
     phase: 'spawning',
-    runner: createWaveRunner(waveSpec(1), rng, pickerFor(waveSpec(1), 1)),
+    runner: createWaveRunner(waveSpec(startWave), rng, pickerFor(waveSpec(startWave), startWave)),
     restMs: 0,
     update(dtMs, state) {
       if (d.phase === 'spawning') {

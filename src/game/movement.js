@@ -26,7 +26,7 @@ export function stepZombies(state, dtSec) {
     const dist = Math.hypot(dx, dy) || 1;
     const ux = dx / dist;
     const uy = dy / dist;
-    const speed = speedFor(z.type) * speedMultiplier(state, z);
+    const speed = speedFor(z.type) * (1 + CONFIG.speedPerWave * (state.wave - 1)) * speedMultiplier(state, z);
     z.vx = ux * speed;
     z.vy = uy * speed;
 
