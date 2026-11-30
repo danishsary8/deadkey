@@ -1,18 +1,13 @@
 import { CONFIG } from '../config.js';
 import { accuracy, wpm } from '../core/scoring.js';
+import { drawText, pixelPanel, textWidth } from './pixel.js';
 
-const MONO = '"JetBrains Mono", monospace';
+const DIM = '#8fa0ba';
 
+/** Amber key cap showing the next letter for a locked zombie. */
 function chip(ctx, cx, cy, letter) {
-  ctx.fillStyle = '#ffb020';
-  ctx.beginPath();
-  ctx.roundRect(cx - 11, cy - 11, 22, 22, 4);
-  ctx.fill();
-  ctx.fillStyle = '#0a0e17';
-  ctx.font = `700 14px ${MONO}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(letter, cx, cy + 1);
+  pixelPanel(ctx, cx - 12, cy - 12, 24, 24, { fill: '#ffb020', border: '#fff3a0', shadow: 'rgba(0,0,0,0.5)', u: 2 });
+  drawText(ctx, letter, cx, cy, { s: 2, color: '#0a0e17', align: 'center', baseline: 'middle' });
 }
 
 /**
@@ -21,65 +16,53 @@ function chip(ctx, cx, cy, letter) {
  */
 export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
   const x = 330;
-  const y = 628;
+  const y = 616;
   const w = 620;
   const h = 72;
   const jammed = nowMs < state.jamUntilMs;
-  ctx.fillStyle = 'rgba(10,14,23,0.94)';
-  ctx.strokeStyle = jammed ? '#ff3b5c' : '#22e6ff';
-  ctx.lineWidth = 1.5;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeRect(x, y, w, h);
+  pixelPanel(ctx, x, y, w, h, { fill: jammed ? '#240b14' : '#0b1324', border: jammed ? '#ff3b5c' : '#22e6ff' });
 
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = `500 13px ${MONO}`;
-  ctx.fillStyle = '#8fa0ba';
-  ctx.fillText(jammed ? 'WEAPON JAMMED' : 'BUFFER', x + 18, y + 22);
-  ctx.font = `700 32px ${MONO}`;
-  ctx.fillStyle = '#39ff88';
-  ctx.fillText(state.buffer, x + 18, y + 56);
-  const bw = ctx.measureText(state.buffer).width;
+  drawText(ctx, jammed ? 'WEAPON JAMMED' : 'BUFFER', x + 18, y + 12, { s: 2, color: jammed ? '#ff8097' : DIM });
+  const buf = state.buffer.toUpperCase();
+  drawText(ctx, buf, x + 18, y + 36, { s: 4, color: '#39ff88', shadow: '#0a3a22' });
+  const bw = textWidth(buf, 4);
   const flash = state.lastTypo && nowMs - state.lastTypo.atMs < 500;
-  ctx.fillStyle = flash ? '#ff3b5c' : '#e8f1ff';
-  ctx.fillText(flash ? state.lastTypo.key : '_', x + 18 + bw, y + 56);
+  drawText(ctx, flash ? state.lastTypo.key : '_', x + 18 + bw + (buf ? 4 : 0), y + 36, {
+    s: 4,
+    color: flash ? '#ff3b5c' : '#e8f1ff',
+  });
 
   ctx.fillStyle = '#1f3355';
-  ctx.fillRect(x + 190, y + 14, 1, 44);
+  ctx.fillRect(x + 200, y + 14, 3, 44);
 
-  ctx.font = `500 13px ${MONO}`;
-  ctx.fillStyle = '#8fa0ba';
-  const label =
-    lit.length > 0
-      ? `${lit.length} TARGET${lit.length === 1 ? '' : 'S'} LOCKED. NEXT KEY DECIDES THE FORK`
-      : 'TYPE ANY LETTER TO LOCK ON';
-  ctx.fillText(label, x + 210, y + 26);
+  const label = lit.length > 0 ? `${lit.length} LOCKED. NEXT KEY PICKS` : 'TYPE ANY LETTER TO LOCK ON';
+  drawText(ctx, label, x + 218, y + 12, { s: 2, color: DIM });
 
-  let cx = x + 210;
+  let cx = x + 218;
   for (const id of lit) {
     const k = nextKeyMap.get(id);
     if (!k) continue;
-    chip(ctx, cx + 11, y + 50, k);
-    ctx.font = `700 15px ${MONO}`;
-    ctx.fillStyle = '#e8f1ff';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(words.get(id), cx + 30, y + 51);
-    cx += 30 + ctx.measureText(words.get(id)).width + 18;
+    chip(ctx, cx + 12, y + 50, k);
+    const word = words.get(id);
+    drawText(ctx, word, cx + 32, y + 50, { s: 2, color: '#e8f1ff', baseline: 'middle' });
+    cx += 32 + textWidth(word, 2) + 18;
   }
 }
 
-/** Top-right perimeter health bar. */
+/** Top-right perimeter health bar: ten chunky cells. */
 export function drawPerimeter(ctx, state) {
-  const x = CONFIG.width - 24 - 10 * 17;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = `500 13px ${MONO}`;
-  ctx.fillStyle = '#8fa0ba';
-  ctx.fillText('PERIMETER', x, 28);
+  const x = CONFIG.width - 24 - 10 * 18;
+  drawText(ctx, 'PERIMETER', x, 14, { s: 2, color: DIM });
   for (let i = 0; i < CONFIG.perimeterMax; i++) {
-    ctx.fillStyle = i < state.perimeter ? '#ff3b5c' : '#2a3550';
-    ctx.fillRect(x + i * 17, 36, 14, 18);
+    const on = i < state.perimeter;
+    ctx.fillStyle = '#0b0f1a';
+    ctx.fillRect(x + i * 18, 36, 16, 20);
+    ctx.fillStyle = on ? '#ff3b5c' : '#1d2740';
+    ctx.fillRect(x + i * 18 + 2, 38, 12, 16);
+    if (on) {
+      ctx.fillStyle = '#ff8097';
+      ctx.fillRect(x + i * 18 + 2, 38, 12, 4);
+    }
   }
 }
 
@@ -95,43 +78,41 @@ export function drawTopBar(ctx, state) {
     ['SCORE', String(state.score)],
   ];
   let x = 24;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
   for (const [label, value] of items) {
-    ctx.font = `500 13px ${MONO}`;
-    ctx.fillStyle = '#8fa0ba';
-    ctx.fillText(label, x, 26);
-    ctx.font = `700 28px ${MONO}`;
-    ctx.fillStyle = label === 'COMBO' && state.combo >= 10 ? '#ffb020' : '#e8f1ff';
-    ctx.fillText(value, x, 56);
-    x += Math.max(100, ctx.measureText(value).width + 40);
+    drawText(ctx, label, x, 14, { s: 2, color: DIM });
+    drawText(ctx, value, x, 34, {
+      s: 4,
+      color: label === 'COMBO' && state.combo >= 10 ? '#ffb020' : '#e8f1ff',
+      shadow: '#05070d',
+    });
+    x += Math.max(112, textWidth(value.toUpperCase(), 4) + 36);
   }
-  const bw = x - 24;
-  ctx.fillStyle = '#2a3550';
-  ctx.fillRect(24, 68, bw, 6);
+  const bw = x - 24 - 12;
+  ctx.fillStyle = '#0b0f1a';
+  ctx.fillRect(24, 68, bw, 10);
+  ctx.fillStyle = '#1d2740';
+  ctx.fillRect(26, 70, bw - 4, 6);
+  const fill = Math.floor((bw - 4) * Math.min(1, Math.max(0, state.waveProgress ?? 0)) / 4) * 4;
   ctx.fillStyle = '#22e6ff';
-  ctx.fillRect(24, 68, bw * Math.min(1, Math.max(0, state.waveProgress ?? 0)), 6);
+  ctx.fillRect(26, 70, fill, 6);
 }
 
 /** Overdrive charge: fills as correct keys chain; flashes when ready to fire with Space. */
 export function drawOverdrive(ctx, state, nowMs) {
   const w = 220;
   const x = 24;
-  const y = CONFIG.height - 44;
+  const y = CONFIG.height - 40;
   const k = Math.min(1, state.streak / CONFIG.overdriveKeys);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = `500 13px ${MONO}`;
-  ctx.fillStyle = '#8fa0ba';
-  ctx.fillText(state.overdriveReady ? 'OVERDRIVE READY' : 'OVERDRIVE', x, y - 8);
-  ctx.fillStyle = '#2a3550';
-  ctx.fillRect(x, y, w, 12);
+  drawText(ctx, state.overdriveReady ? 'OVERDRIVE READY' : 'OVERDRIVE', x, y - 22, {
+    s: 2,
+    color: state.overdriveReady ? '#ffb020' : DIM,
+  });
+  ctx.fillStyle = '#0b0f1a';
+  ctx.fillRect(x, y, w, 16);
+  ctx.fillStyle = '#1d2740';
+  ctx.fillRect(x + 2, y + 2, w - 4, 12);
   const pulse = state.overdriveReady && Math.floor(nowMs / 200) % 2;
   ctx.fillStyle = state.overdriveReady ? (pulse ? '#ffe28a' : '#ffb020') : '#22e6ff';
-  ctx.fillRect(x, y, w * k, 12);
-  if (state.overdriveReady) {
-    ctx.fillStyle = '#ffb020';
-    ctx.font = `700 13px ${MONO}`;
-    ctx.fillText('PRESS SPACE', x + w + 12, y + 11);
-  }
+  ctx.fillRect(x + 2, y + 2, Math.floor(((w - 4) * k) / 4) * 4, 12);
+  if (state.overdriveReady) drawText(ctx, 'PRESS SPACE', x + w + 14, y + 1, { s: 2, color: '#ffb020' });
 }

@@ -18,6 +18,7 @@ import { deserializeProfile, loadProfile, saveProfile, serializeProfile, weakKey
 import { createTutorial, deserializeTutorial, serializeTutorial, tutorialHint, tutorialOnKey } from './game/tutorial.js';
 import { createAudio } from './audio/audio.js';
 import { decayTrauma, drawParticles, floatText, shakeOffset, spawnBurst, stepParticles } from './render/effects.js';
+import { drawText } from './render/pixel.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -197,28 +198,15 @@ startLoop({
     drawFrame(ctx, state, performance.now());
     drawParticles(ctx, particles);
     ctx.restore();
-    ctx.fillStyle = '#566580';
-    ctx.font = '500 11px "JetBrains Mono", monospace';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(`F2 SOUND ${audio.muted ? 'OFF' : 'ON'}   F3 SHAKE ${reduceFx ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 14);
+    drawText(ctx, `F2 SOUND ${audio.muted ? 'OFF' : 'ON'}  F3 SHAKE ${reduceFx ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 20, {
+      s: 2,
+      color: '#566580',
+      align: 'right',
+    });
     if (flow.state === 'playing') {
       const hint = tutorialHint(tutorial, state, performance.now());
-      if (hint) {
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '700 16px "JetBrains Mono", monospace';
-        const w = ctx.measureText(hint).width + 40;
-        ctx.fillStyle = 'rgba(10,14,23,0.92)';
-        ctx.strokeStyle = '#ffb020';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(CONFIG.width / 2 - w / 2, 560, w, 40, 8);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#ffd37a';
-        ctx.fillText(hint, CONFIG.width / 2, 581);
-      }
+      // tips live in the bottom strip under the buffer panel so they never cover a zombie
+      if (hint) drawText(ctx, hint, CONFIG.width / 2, 697, { s: 2, color: '#ffd37a', align: 'center', shadow: '#3a2600' });
     }
     if (flow.state === 'menu') drawMenu(ctx, performance.now(), MODE_ORDER.map((id) => MODES[id]), modeId);
     if (flow.state === 'paused') drawPause(ctx);

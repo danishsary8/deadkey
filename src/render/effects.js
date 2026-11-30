@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { drawText } from './pixel.js';
 
 /** Moves particles, applies drag, and drops the expired ones. Returns a new array. */
 export function stepParticles(particles, dtSec) {
@@ -53,16 +54,11 @@ export function drawParticles(ctx, particles) {
     const k = 1 - p.age / p.life;
     ctx.globalAlpha = Math.max(0, k);
     if (p.text) {
-      ctx.fillStyle = p.color;
-      ctx.font = '700 22px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(p.text, p.x, p.y);
+      drawText(ctx, p.text, p.x, p.y, { s: 3, color: p.color, align: 'center', baseline: 'middle', shadow: '#05070d' });
     } else {
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * k + 0.5, 0, Math.PI * 2);
-      ctx.fill();
+      const sz = Math.max(2, Math.round((p.size * k + 1) / 2) * 2);
+      ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
     }
   }
   ctx.globalAlpha = 1;

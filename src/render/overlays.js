@@ -1,64 +1,61 @@
 import { CONFIG } from '../config.js';
-
-const MONO = '"JetBrains Mono", monospace';
+import { SPRITES, PALETTE } from './sprites.js';
+import { drawSprite, drawText, pixelPanel } from './pixel.js';
 
 function dim(ctx, alpha) {
   ctx.fillStyle = `rgba(6,9,16,${alpha})`;
   ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
 }
 
-/** Title screen with a three-line how-to. */
+/** Title screen: big pixel logo, a marching zombie line, how-to and the difficulty picker. */
 export function drawMenu(ctx, nowMs, modes, selectedId) {
-  dim(ctx, 0.82);
+  dim(ctx, 0.93);
   const W = CONFIG.width;
-  ctx.fillStyle = '#22e6ff';
-  ctx.font = `700 76px ${MONO}`;
-  ctx.fillText('DEADKEY', W / 2, 230);
-  ctx.fillStyle = '#8fa0ba';
-  ctx.font = `500 16px ${MONO}`;
-  ctx.fillText('Zombies are coming. Your keyboard is the only weapon.', W / 2, 272);
-  ctx.fillStyle = '#e8f1ff';
-  ctx.font = `500 18px ${MONO}`;
-  ctx.fillText('Type a zombie\'s word to kill it.', W / 2, 350);
-  ctx.fillText('Shared first letters hit every zombie that matches: the next key picks the one to finish.', W / 2, 384);
-  ctx.fillText('A wrong key breaks your combo and jams your weapon for a moment.', W / 2, 418);
-  ctx.fillText('25 correct keys in a row charges OVERDRIVE: press SPACE to blast everything back.', W / 2, 452);
-  // difficulty picker
-  const cw = 250;
+  drawText(ctx, 'DEADKEY', W / 2, 78, { s: 14, color: '#22e6ff', align: 'center', shadow: '#0a3b4a' });
+  drawText(ctx, 'TYPE TO SURVIVE', W / 2, 190, { s: 3, color: '#ffb020', align: 'center', shadow: '#4a2e00' });
+
+  // soldier facing a line of zombies, walking in place
+  const frame = Math.floor(nowMs / 280) % 2;
+  drawSprite(ctx, SPRITES.player.frames[0], PALETTE, W / 2 - 230, 292, 5, { id: 'player0' });
+  ['walker', 'runner', 'brute', 'bomber'].forEach((k, i) => {
+    const sp = SPRITES[k];
+    drawSprite(ctx, sp.frames[frame % sp.frames.length], PALETTE, W / 2 - 100 + i * 110, 292, sp.ps, {
+      flip: true,
+      id: `${k}${frame % sp.frames.length}`,
+    });
+  });
+
+  const how = [
+    "TYPE A ZOMBIE'S WORD TO KILL IT",
+    'SHARED FIRST LETTERS HIT EVERY MATCH. THE NEXT KEY PICKS ONE',
+    'A WRONG KEY BREAKS YOUR COMBO AND JAMS YOUR GUN',
+    '25 KEYS IN A ROW CHARGES OVERDRIVE. PRESS SPACE',
+  ];
+  how.forEach((t, i) => drawText(ctx, t, W / 2, 330 + i * 28, { s: 2, color: i === 0 ? '#e8f1ff' : '#b7c4da', align: 'center' }));
+
+  const cw = 330;
   modes.forEach((m, i) => {
     const x = W / 2 - (modes.length * cw + (modes.length - 1) * 20) / 2 + i * (cw + 20);
     const sel = m.id === selectedId;
-    ctx.fillStyle = sel ? '#0f2036' : '#0a1220';
-    ctx.strokeStyle = sel ? '#22e6ff' : '#2a3550';
-    ctx.lineWidth = sel ? 3 : 1.5;
-    ctx.beginPath();
-    ctx.roundRect(x, 486, cw, 84, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = sel ? '#e8f1ff' : '#8fa0ba';
-    ctx.font = `700 18px ${MONO}`;
-    ctx.fillText(`${i + 1}  ${m.name.toUpperCase()}`, x + cw / 2, 516);
-    ctx.fillStyle = '#8fa0ba';
-    ctx.font = `500 11px ${MONO}`;
-    ctx.fillText(m.blurb, x + cw / 2, 546);
+    pixelPanel(ctx, x, 464, cw, 90, { fill: sel ? '#0f2036' : '#0a1220', border: sel ? '#22e6ff' : '#2a3550' });
+    drawText(ctx, `${i + 1} ${m.name}`, x + cw / 2, 482, { s: 3, color: sel ? '#e8f1ff' : '#8fa0ba', align: 'center' });
+    drawText(ctx, m.blurb, x + cw / 2, 520, { s: 2, color: '#8fa0ba', align: 'center' });
+    if (sel) drawText(ctx, '>', x + 14, 485, { s: 3, color: '#ffb020' });
   });
-  ctx.fillStyle = '#566580';
-  ctx.font = `500 12px ${MONO}`;
-  ctx.fillText('LEFT / RIGHT or 1 2 3 to choose', W / 2, 600);
-  ctx.fillStyle = Math.floor(nowMs / 500) % 2 ? '#ffb020' : '#ffd37a';
-  ctx.font = `700 22px ${MONO}`;
-  ctx.fillText('PRESS ENTER TO START', W / 2, 650);
+  drawText(ctx, 'LEFT RIGHT OR 1 2 3 TO CHOOSE', W / 2, 574, { s: 2, color: '#566580', align: 'center' });
+  const blink = Math.floor(nowMs / 500) % 2;
+  drawText(ctx, 'PRESS ENTER TO START', W / 2, 622, {
+    s: 4,
+    color: blink ? '#ffb020' : '#ffd37a',
+    align: 'center',
+    shadow: '#4a2e00',
+  });
 }
 
 /** Pause screen shown when the window loses focus. */
 export function drawPause(ctx) {
-  dim(ctx, 0.78);
-  ctx.fillStyle = '#e8f1ff';
-  ctx.font = `700 52px ${MONO}`;
-  ctx.fillText('PAUSED', CONFIG.width / 2, 340);
-  ctx.fillStyle = '#ffb020';
-  ctx.font = `700 20px ${MONO}`;
-  ctx.fillText('PRESS ENTER OR CLICK TO RESUME', CONFIG.width / 2, 392);
+  dim(ctx, 0.8);
+  const W = CONFIG.width;
+  drawText(ctx, 'PAUSED', W / 2, 300, { s: 10, color: '#e8f1ff', align: 'center', shadow: '#1d2740' });
+  drawText(ctx, 'PRESS ENTER OR CLICK TO RESUME', W / 2, 400, { s: 3, color: '#ffb020', align: 'center' });
 }

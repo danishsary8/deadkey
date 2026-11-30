@@ -21,10 +21,10 @@ function fakeCtx() {
 for (const kind of ['player', 'walker', 'runner', 'brute', 'bomber']) {
   for (const frame of [0, 1]) {
     for (const [lit, gold] of [[false, false], [true, false], [false, true]]) {
-      test(`draw ${kind} frame ${frame} lit=${lit} gold=${gold} runs, paths, balanced save/restore`, () => {
+      test(`draw ${kind} frame ${frame} lit=${lit} gold=${gold} runs, pixel rects, balanced save/restore`, () => {
         const ctx = fakeCtx();
         createCodeSprites().draw(ctx, kind, { x: 100, y: 100, facing: 1.2, frame, lit, gold });
-        assert.ok(ctx.calls.includes('beginPath'));
+        assert.ok(ctx.calls.includes('fillRect'));
         const saves = ctx.calls.filter((c) => c === 'save').length;
         const restores = ctx.calls.filter((c) => c === 'restore').length;
         assert.equal(saves, restores);

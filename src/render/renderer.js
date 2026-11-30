@@ -2,46 +2,34 @@ import { CONFIG } from '../config.js';
 import { litIds, nextKeys } from '../core/matcher.js';
 import { createCodeSprites } from './characters.js';
 import { clampToField, layoutBadges } from './badgeLayout.js';
+import { drawGround } from './ground.js';
+import { drawText, pixelPanel, textWidth } from './pixel.js';
 import { chip, drawBufferPanel, drawOverdrive, drawPerimeter, drawTopBar } from './hud.js';
 
-const MONO = '"JetBrains Mono", monospace';
 const TYPED = '#39ff88';
 const UNTYPED = '#e8f1ff';
-const BODY = { walker: '#3ddc84', runner: '#ff3b5c', brute: '#6c788c', bomber: '#ff9f1a' };
-const SIZE = { walker: 20, runner: 14, brute: 32, bomber: 20 };
+const HALF = { walker: 32, runner: 24, brute: 40, bomber: 32 };
 
 const BADGE_H = 30;
 
-function badgeWidth(ctx, word, nextLetter) {
-  ctx.font = `700 16px ${MONO}`;
-  return ctx.measureText(word).width + 24 + (nextLetter ? 30 : 0);
+function badgeWidth(word, nextLetter) {
+  return textWidth(word, 2) + 24 + (nextLetter ? 30 : 0);
 }
 
 function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
-  const w = badgeWidth(ctx, word, nextLetter) + (gold ? 30 : 0);
+  const w = badgeWidth(word, nextLetter) + (gold ? 30 : 0);
   const h = BADGE_H;
-  ctx.fillStyle = 'rgba(10,14,23,0.94)';
-  ctx.strokeStyle = gold ? '#ffc933' : isLit ? '#22e6ff' : '#3a4a6b';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(x - w / 2, y - h / 2, w, h, 15);
-  ctx.fill();
-  ctx.stroke();
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
+  pixelPanel(ctx, x - w / 2, y - h / 2, w, h, {
+    fill: '#0a0e17',
+    border: gold ? '#ffc933' : isLit ? '#22e6ff' : '#3a4a6b',
+    u: 3,
+  });
   const startX = x - w / 2 + 12;
   const typed = word.slice(0, typedLen);
   const rest = word.slice(typedLen);
-  ctx.fillStyle = TYPED;
-  ctx.fillText(typed, startX, y + 1);
-  ctx.fillStyle = isLit ? UNTYPED : '#b7c4da';
-  ctx.fillText(rest, startX + ctx.measureText(typed).width, y + 1);
-  if (gold) {
-    ctx.fillStyle = '#ffc933';
-    ctx.font = `700 12px ${MONO}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('2x', x - w / 2 + w - (nextLetter ? 52 : 22), y + 1);
-  }
+  drawText(ctx, typed, startX, y, { s: 2, color: TYPED, baseline: 'middle' });
+  drawText(ctx, rest, startX + textWidth(typed, 2), y, { s: 2, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
+  if (gold) drawText(ctx, '2X', x - w / 2 + w - (nextLetter ? 54 : 26), y, { s: 2, color: '#ffc933', baseline: 'middle' });
   if (nextLetter) chip(ctx, x + w / 2 - 20, y, nextLetter);
 }
 
@@ -50,8 +38,7 @@ const defaultSprites = createCodeSprites();
 
 export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   const { x: tx, y: ty } = CONFIG.turret;
-  ctx.fillStyle = '#0a0e17';
-  ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
+  drawGround(ctx);
 
   ctx.strokeStyle = 'rgba(255,59,92,0.4)';
   ctx.lineWidth = 2;
@@ -103,14 +90,14 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
     sprites.draw(ctx, z.type, { x: z.x, y: z.y, facing: face, frame: Math.floor(nowMs / 220 + z.id) % 2, lit: isLit, gold: !!z.gold, pop: Math.max(0, 1 - (nowMs - (z.hitAtMs ?? -1e9)) / 180) });
   }
 
-  const field = { left: 16, right: CONFIG.width - 16, top: 96, bottom: 548 };
+  const field = { left: 16, right: CONFIG.width - 16, top: 96, bottom: 580 };
   const items = state.zombies.map((z) =>
     clampToField(
       {
         id: z.id,
         x: z.x,
-        y: z.y - (SIZE[z.type] ?? 20) - 26,
-        w: badgeWidth(ctx, z.word, nextMap.get(z.id)) + (z.gold ? 30 : 0),
+        y: z.y - (HALF[z.type] ?? 24) - 22,
+        w: badgeWidth(z.word, nextMap.get(z.id)) + (z.gold ? 30 : 0),
         h: BADGE_H,
       },
       field,
