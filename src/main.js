@@ -15,6 +15,7 @@ import { applyMagnet, applyMutation, createPick, offerMutations, onWaveStart, pi
 import { buildReport } from './core/report.js';
 import { accuracy, wpm } from './core/scoring.js';
 import { deserializeProfile, loadProfile, saveProfile, serializeProfile, weakKeys } from './core/training.js';
+import { createTutorial, deserializeTutorial, serializeTutorial, tutorialHint, tutorialOnKey } from './game/tutorial.js';
 import { createAudio } from './audio/audio.js';
 import { decayTrauma, drawParticles, floatText, shakeOffset, spawnBurst, stepParticles } from './render/effects.js';
 import { CONFIG } from './config.js';
@@ -35,6 +36,14 @@ const storage = (() => {
 const profile = loadProfile(storage);
 const makePicker = (r, spec, wave) =>
   createWavePicker(r, spec, wave, { mode: state.mode, weakKeys: weakKeys(profile), onScreen: state.zombies.map((z) => z.word) });
+const TUT_KEY = 'deadkey.tutorial.v1';
+const tutorial = (() => {
+  try {
+    return deserializeTutorial(storage.getItem(TUT_KEY));
+  } catch {
+    return createTutorial();
+  }
+})();
 const MODE_KEY = 'deadkey.mode.v1';
 let modeId = (() => {
   try {
@@ -96,6 +105,15 @@ attachInput(window, (key) => {
   if (flow.state === 'playing') {
     const before = state.score;
     const res = applyKey(state, key, performance.now());
+    const wasDone = tutorial.done;
+    tutorialOnKey(tutorial, res, performance.now());
+    if (!wasDone && tutorial.done) {
+      try {
+        storage.setItem(TUT_KEY, serializeTutorial(tutorial));
+      } catch {
+        // not saved
+      }
+    }
     if (res.kind === 'overdrive') {
       audio.explosion();
       trauma = 1;
@@ -180,6 +198,24 @@ startLoop({
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(`F2  SOUND ${audio.muted ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 14);
+    if (flow.state === 'playing') {
+      const hint = tutorialHint(tutorial, state, performance.now());
+      if (hint) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 16px "JetBrains Mono", monospace';
+        const w = ctx.measureText(hint).width + 40;
+        ctx.fillStyle = 'rgba(10,14,23,0.92)';
+        ctx.strokeStyle = '#ffb020';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(CONFIG.width / 2 - w / 2, 560, w, 40, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffd37a';
+        ctx.fillText(hint, CONFIG.width / 2, 581);
+      }
+    }
     if (flow.state === 'menu') drawMenu(ctx, performance.now(), MODE_ORDER.map((id) => MODES[id]), modeId);
     if (flow.state === 'paused') drawPause(ctx);
     if (flow.state === 'upgrade') drawUpgradeScreen(ctx, pick, state.wave, performance.now());
