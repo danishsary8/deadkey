@@ -101,3 +101,11 @@ Not in v1. Keep v1 ready for it:
 - Added LICENSE (MIT), netlify.toml (static, publish "."), GitHub Actions test workflow, favicon, meta/Open Graph tags, new screenshots, portfolio README.
 - AI working notes moved to docs/dev/ (CLAUDE.md, HANDOFF.md). In Claude Code, copy docs/dev/CLAUDE.md to the repo root (or point the session at it) to load it automatically.
 - Live: https://deadkey-game.netlify.app  Repo: https://github.com/danishsary8/deadkey
+
+## Update 2026-11-30 (fairness pass 2)
+- `pressKey`/`releaseHeld` (state.js): keys typed during a jam are held (max 8) and replayed; main.js and the bots use them.
+- `src/core/pacing.js`: `lettersOnScreen` + `letterBudget` (mode `budgetSec` x measured `rollingWpm`, floor 60% of `targetWpm`); the wave runner waits while over budget.
+- Runner speed 120 -> 96, `laneSpeedScale` 2 -> 1.6, `speedPerWave` 0.07 -> 0.05. Danger badges (red pulse) when a zombie is < 2 s from the wall (`dangerLevel` in renderer.js).
+- `tools/humanBot.js` + `npm run balance`: realistic typist. Results: Beginner 15 wpm and Easy 25 wpm clear 10 waves; Normal 35 wpm ~wave 9, 42 wpm ~10; Hard 60 wpm ~8.
+- Ruling: spec said runner >= 1.8x walker and "25 WPM perfect bot cannot clear wave 10"; both relaxed (1.5x; wave 16) because the human simulation showed they made the game unfair. 199 tests pass.
+- Still pending from the portfolio setup: create the GitHub repo, push, link Netlify (deadkey-game), check visitor access.

@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { spawnPosition } from './spawner.js';
+import { letterBudget, lettersOnScreen } from '../core/pacing.js';
 import { ENEMY_TYPES } from './enemies.js';
 import { isGold } from '../core/difficulty.js';
 import { capTier } from '../core/modes.js';
@@ -50,6 +51,7 @@ export function createWaveRunner(spec, rng, pickWord) {
       acc += dtMs;
       if (acc < spec.spawnIntervalMs * (state.mode?.spawn ?? 1)) return;
       if (state.zombies.length >= (state.mode?.maxAlive ?? Infinity)) return; // never flood the screen
+      if (state.mode && lettersOnScreen(state) >= letterBudget(state)) return; // never more typing than the player can clear
       const type = queue[runner.spawned];
       const word = pickWord(rng, type, state.zombies.map((z) => z.word));
       if (word === null) return;

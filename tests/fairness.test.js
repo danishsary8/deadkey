@@ -79,3 +79,12 @@ test('hardcore keeps typo damage but gives a wall of 5', () => {
   assert.equal(MODES.hardcore.wall, 5);
   assert.equal(MODES.hardcore.typoCost, 1);
 });
+
+test('a zombie under two seconds from the wall is marked as danger; a far one is not', async () => {
+  const { dangerLevel } = await import('../src/render/renderer.js');
+  const near = { x: CONFIG.breachX + 100, vx: -100 }; // one second away
+  const far = { x: CONFIG.breachX + 800, vx: -100 }; // eight seconds away
+  assert.ok(dangerLevel(near, 0) > 0);
+  assert.equal(dangerLevel(far, 0), 0);
+  assert.equal(dangerLevel({ x: 500, vx: 0 }, 0), 0);
+});

@@ -16,7 +16,7 @@ Zombies walk in from the right along five lanes, Plants vs. Zombies style. Type 
 - **Learn mode for beginners.** 12 short lessons teach the keyboard one row at a time, then words, forks and speed. Each lesson awards up to 3 stars for finishing, accuracy and speed, and unlocks the next.
 - **Animated hand guide.** Outline hands rest on A S D F and J K L ; and type a demo word, naming the finger for every key ("e: left middle finger, reach up"). During lessons the game names the finger for your next key.
 - **Survive mode with 7 difficulty levels**, from Chill (slow zombies, big wall) to Hardcore (every typo breaks the wall). Your best wave on each level is saved.
-- **Fair by design.** A 3-2-1 countdown, a speed cap that always leaves time to type the word at the level's target speed, a limit on zombies on screen, and one wall point repaired after every wave.
+- **Fair by design.** Spawns are paced by how much typing is already on screen (scaled to your measured speed), a mistake never eats the keys you type next, zombies about to reach the wall flash red, a speed cap always leaves time to type the word, there is a 3-2-1 countdown, and every cleared wave repairs the wall.
 - **Trains your weak keys.** The game measures per-key speed and accuracy, then shows your weakest keys more often as gold words worth double. The end-of-run report colours your keyboard by how each key went.
 - **Upgrades between waves.** Pick a mutation (Chain Arc, Prefix Magnet, Slow Field and more) by typing its name.
 - **Works with mouse or keyboard.** Every screen has clickable buttons with their keyboard shortcut shown; Esc opens a pause menu.
@@ -43,7 +43,7 @@ Zombies walk in from the right along five lanes, Plants vs. Zombies style. Type 
 ## Tech
 
 - **Plain JavaScript (ES modules) + HTML5 canvas + Web Audio.** No framework, no build step, no runtime dependencies.
-- **193 tests** with Node's built-in test runner, run on every push by GitHub Actions.
+- **199 tests** with Node's built-in test runner, run on every push by GitHub Actions.
 - **Static hosting** on Netlify straight from the repository root.
 
 ```
@@ -64,7 +64,7 @@ Engineering highlights:
 - **Pure core.** `src/core` never touches the DOM, so the game rules are tested in plain Node.
 - **Seeded randomness.** One small PRNG drives spawns and word choice, so every bug and balance number is reproducible.
 - **Invariants across seeds.** The word generator never puts a word on screen that is a prefix of another live word, checked over 200 seeds.
-- **Balance checked by simulation.** `tools/bot.js` plays as a perfect typist at a set speed. Each difficulty level is measurably harder than the one below (for example, 40 WPM reaches about wave 12 on Normal and wave 7 on Hard).
+- **Balance checked by simulation.** `tools/humanBot.js` plays like a real person (set speed, some typos, a reaction delay, targets the most urgent zombie). `npm run balance` prints how far it gets on each level: a 25 WPM typist clears 10 waves of Easy, 35 WPM reaches about wave 9 on Normal, 60 WPM about wave 8 on Hard. `tools/bot.js` is the perfect-typist version used by the tests.
 - **Fixed-timestep game loop**, so the game plays the same at 60 Hz or 144 Hz.
 
 ## Run it locally
@@ -74,6 +74,7 @@ git clone https://github.com/danishsary8/deadkey.git
 cd deadkey
 npm start        # serves on http://localhost:8080 (uses Python's built-in server)
 npm test         # runs the test suite (Node 20+)
+npm run balance  # simulated typists on each difficulty level
 ```
 
 Any static file server works; the game is just `index.html` and `src/`.

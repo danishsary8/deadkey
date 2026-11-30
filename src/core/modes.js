@@ -4,37 +4,37 @@ export const MODES = {
   chill: {
     id: 'chill', name: 'Chill', color: '#39ff88',
     blurb: 'Slow zombies, short easy words, a big wall.',
-    speed: 0.4, spawn: 2, maxTier: 'easy', family: 0.1, jamMs: 0, bruteLen: [5, 6], wall: 15, startWave: 1, typoCost: 0, targetWpm: 8, maxAlive: 3,
+    speed: 0.4, spawn: 2, maxTier: 'easy', family: 0.1, jamMs: 0, bruteLen: [5, 6], wall: 15, startWave: 1, typoCost: 0, targetWpm: 8, maxAlive: 3, budgetSec: 3.75,
   },
   beginner: {
     id: 'beginner', name: 'Beginner', color: '#7ee787',
     blurb: 'Slow and forgiving. Easy words, no jam.',
-    speed: 0.55, spawn: 1.6, maxTier: 'easy', family: 0.2, jamMs: 0, bruteLen: [6, 7], wall: 12, startWave: 1, typoCost: 0, targetWpm: 12, maxAlive: 4,
+    speed: 0.55, spawn: 1.6, maxTier: 'easy', family: 0.2, jamMs: 0, bruteLen: [6, 7], wall: 12, startWave: 1, typoCost: 0, targetWpm: 12, maxAlive: 4, budgetSec: 3.75,
   },
   easy: {
     id: 'easy', name: 'Easy', color: '#c6e65a',
     blurb: 'A gentle step up. Medium words, short jam.',
-    speed: 0.75, spawn: 1.25, maxTier: 'medium', family: 0.35, jamMs: 150, bruteLen: null, wall: 10, startWave: 1, typoCost: 0, targetWpm: 18, maxAlive: 5,
+    speed: 0.75, spawn: 1.25, maxTier: 'medium', family: 0.35, jamMs: 150, bruteLen: null, wall: 10, startWave: 1, typoCost: 0, targetWpm: 18, maxAlive: 5, budgetSec: 4.5,
   },
   normal: {
     id: 'normal', name: 'Normal', color: '#ffd166',
     blurb: 'The intended challenge.',
-    speed: 1, spawn: 1, maxTier: 'hard', family: 0.5, jamMs: null, bruteLen: null, wall: 10, startWave: 1, typoCost: 0, targetWpm: 25, maxAlive: 7,
+    speed: 1, spawn: 1, maxTier: 'hard', family: 0.5, jamMs: null, bruteLen: null, wall: 10, startWave: 1, typoCost: 0, targetWpm: 25, maxAlive: 7, budgetSec: 5.25,
   },
   hard: {
     id: 'hard', name: 'Hard', color: '#ff9f43',
     blurb: 'Fast zombies, quick spawns, longer jam.',
-    speed: 1.25, spawn: 0.8, maxTier: 'hard', family: 0.6, jamMs: 300, bruteLen: null, wall: 8, startWave: 1, typoCost: 0, targetWpm: 35, maxAlive: 7,
+    speed: 1.25, spawn: 0.8, maxTier: 'hard', family: 0.6, jamMs: 300, bruteLen: null, wall: 8, startWave: 1, typoCost: 0, targetWpm: 35, maxAlive: 7, budgetSec: 6,
   },
   nightmare: {
     id: 'nightmare', name: 'Nightmare', color: '#ff3b5c',
     blurb: 'Starts at wave 3. Thin wall, endless crowd.',
-    speed: 1.35, spawn: 0.72, maxTier: 'hard', family: 0.7, jamMs: 400, bruteLen: null, wall: 6, startWave: 3, typoCost: 0, targetWpm: 40, maxAlive: 7,
+    speed: 1.35, spawn: 0.72, maxTier: 'hard', family: 0.7, jamMs: 400, bruteLen: null, wall: 6, startWave: 3, typoCost: 0, targetWpm: 40, maxAlive: 7, budgetSec: 7.5,
   },
   hardcore: {
     id: 'hardcore', name: 'Hardcore', color: '#d946ef',
     blurb: 'Every typo breaks the wall. Be precise.',
-    speed: 1.4, spawn: 0.7, maxTier: 'hard', family: 0.7, jamMs: 400, bruteLen: null, wall: 5, startWave: 3, typoCost: 1, targetWpm: 45, maxAlive: 7,
+    speed: 1.4, spawn: 0.7, maxTier: 'hard', family: 0.7, jamMs: 400, bruteLen: null, wall: 5, startWave: 3, typoCost: 1, targetWpm: 45, maxAlive: 7, budgetSec: 7.5,
   },
 };
 

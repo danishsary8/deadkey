@@ -22,7 +22,7 @@ The first proposal was target-lock typing: pick a zombie, type its word. An hone
 A headless bot (`tools/bot.js`) types perfectly at a fixed WPM and plays one wave. Running it over 20 seeds gave a measurable curve, and one constant (`speedPerWave`) tuned it. The tests assert the shape (25 WPM cannot clear wave 10; 70 WPM can on most seeds), so balance regressions fail the build.
 
 ## Testing
-193 tests with Node's built-in runner, run on every push by GitHub Actions. Besides ordinary unit tests: invariants checked across 200 seeds (word generator), bad-input tests (corrupted saved profile, storage that throws), and curve tests built on the simulation.
+199 tests with Node's built-in runner, run on every push by GitHub Actions. Besides ordinary unit tests: invariants checked across 200 seeds (word generator), bad-input tests (corrupted saved profile, storage that throws), and curve tests built on the simulation.
 
 ## Process
 Designed with a written spec, a 19-task plan and a ledger of every deviation ("rulings"). Built task by task with tests first. Because the work had to survive switching accounts, the repository carries its own handoff (`docs/dev/CLAUDE.md`, `docs/dev/HANDOFF.md`, the plan and the spec), so a fresh session can continue with the same context.
@@ -45,3 +45,12 @@ Playtesting the hardest levels showed deaths that no typist could prevent. Four 
 
 ## Accessibility of the interface
 Every screen has clickable buttons that also show their keyboard shortcut, so the game works for mouse-first and keyboard-first players. A bug found in the browser shaped this: on some hosts the Esc key moved keyboard focus out of the game, so the game now keeps Esc and Enter for itself.
+
+## Fair compared with other typing games
+Playtesters said the game felt less fair than other typing games. Instead of guessing, I wrote a simulated *human* typist (`tools/humanBot.js`): it types at a set speed, makes mistakes, needs a moment to react to each new word and keeps typing through mistakes, like a person does. It showed three problems:
+
+1. **Mistakes ate keys.** After a typo the gun jammed and every key pressed during the jam was thrown away, so one mistake by a fast typist caused a chain of mistakes. Now those keys are held and replayed when the jam ends.
+2. **Runners broke the wall while you were busy.** Fast zombies in another lane arrived before a player could switch. Runners are now slower (1.6x a walker instead of 2x), the field moves a little slower, and zombies under two seconds from the wall flash red so players know when to switch.
+3. **Too much typing at once.** Spawning now waits while the letters on screen exceed what you can type in a few seconds at your own measured speed.
+
+Result: a 35 WPM typist with 94% accuracy went from losing every Normal run by wave 6 to reaching about wave 9, and 25 WPM now clears 10 waves of Easy.

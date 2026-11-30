@@ -33,6 +33,7 @@ test('mix always sums to count; count never shrinks; spawn interval never grows 
 
 test('a wave runner spawns exactly the planned mix at the right edge, in lanes with unique words', () => {
   const state = createState();
+  state.mode = { ...state.mode, budgetSec: 1000 }; // this test is about the mix, not pacing
   const spec = { count: 4, mix: { walker: 2, runner: 1, brute: 0, bomber: 1 }, spawnIntervalMs: 100 };
   const runner = createWaveRunner(spec, createRng(3), pickPlaceholderWord);
   for (let i = 0; i < 8; i++) runner.tick(100, state);
@@ -70,6 +71,7 @@ test('perimeter reaching zero ends the run', () => {
 
 test('the director rests for BREATHING_MS after a clear, then starts the next wave', () => {
   const state = createState();
+  state.mode = { ...state.mode, budgetSec: 1000, maxAlive: 99 }; // this test is about the rest timer, not pacing
   const d = createWaveDirector({ rng: createRng(5), pickWord: pickPlaceholderWord });
   assert.equal(d.wave, 1);
   // Spawn wave 1 fully, then clear the field.

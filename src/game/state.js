@@ -2,6 +2,8 @@ import { CONFIG } from '../config.js';
 import { normalizeKey, nextKeys, resolveKey, revalidateBuffer } from '../core/matcher.js';
 import { wordScore } from '../core/scoring.js';
 import { pressure, rollingWpm } from '../core/difficulty.js';
+import { HELD_MAX } from '../core/pacing.js';
+export { lettersOnScreen, letterBudget } from '../core/pacing.js';
 import { createProfile, recordKey } from '../core/training.js';
 import { hasMutation } from '../core/mutations.js';
 import { MODES } from '../core/modes.js';
@@ -36,6 +38,8 @@ export function createState(modeId = 'normal') {
     bestCombo: 0,
     weakKeys: [],
     recentWords: [],
+    rollingWpm: null, // measured speed once 5 words are typed
+    held: [], // keys pressed during a jam, replayed when it ends
     wordStartMs: null,
     lastKeyAtMs: null,
     jamGuardReady: false,
@@ -123,12 +127,16 @@ export function applyKey(state, key, nowMs) {
     const dead = state.zombies.find((z) => z.id === r.id);
     const startMs = state.wordStartMs ?? nowMs;
     const longShot = hasMutation(state, 'longShot') && dead.word.length >= 8 ? 3 : 1;
-    state.score += longShot * wordScore({ length: dead.word.length, combo: state.combo, gold: !!dead.gold, pressure: state.pressure });
+    const gain = longShot * wordScore({ length: dead.word.length, combo: state.combo, gold: !!dead.gold, pressure: state.pressure });
+    state.score += gain;
     state.recentWords.push({ chars: dead.word.length, ms: Math.max(1, nowMs - startMs) });
     if (state.recentWords.length > 20) state.recentWords.shift();
     const rolling = rollingWpm(state.recentWords);
     state.pressure = pressure(rolling, state.wave);
-    if (state.recentWords.length >= 5) state.peakWpm = Math.max(state.peakWpm, rolling);
+    if (state.recentWords.length >= 5) {
+      state.peakWpm = Math.max(state.peakWpm, rolling);
+      state.rollingWpm = rolling;
+    }
     state.bestCombo = Math.max(state.bestCombo, state.combo);
     if (hasMutation(state, 'chainArc')) {
       let best = null;
@@ -140,10 +148,10 @@ export function applyKey(state, key, nowMs) {
       if (best) best.o.knockback += CONFIG.knockbackPerHit * 3 * (1 - ENEMY_TYPES[best.o.type].knockbackResist);
     }
     if (dead.type === 'bomber') {
-      return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, blastIds: explodeBomber(state, r.id) };
+      return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, gain, blastIds: explodeBomber(state, r.id) };
     }
     removeZombie(state, r.id);
-    return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold };
+    return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, gain };
   }
 
   // A wrong key never throws away typed progress: the player just retypes the right letter.
@@ -161,4 +169,24 @@ export function repairWall(state) {
   if (state.perimeter >= state.perimeterMax) return false;
   state.perimeter += 1;
   return true;
+}
+
+/**
+ * The game's entry point for a key press. A letter pressed while the gun is jammed is held
+ * (up to a few keys) and replayed when the jam ends, so one typo never silently eats the
+ * letters a fast typist already pressed.
+ */
+export function pressKey(state, key, nowMs) {
+  if (nowMs < state.jamUntilMs && normalizeKey(key) !== null) {
+    if (state.held.length < HELD_MAX) state.held.push(key);
+    return { kind: 'held' };
+  }
+  return applyKey(state, key, nowMs);
+}
+
+/** Replays held keys once the jam is over (a held typo jams again and keeps the rest held). Returns their results. */
+export function releaseHeld(state, nowMs) {
+  const out = [];
+  while (state.held.length && nowMs >= state.jamUntilMs) out.push(applyKey(state, state.held.shift(), nowMs));
+  return out;
 }

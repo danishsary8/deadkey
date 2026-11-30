@@ -4,7 +4,7 @@ import { revalidateBuffer } from '../core/matcher.js';
 /** Per-type tuning. speed is px/s; wordLen is [min, max] letters; radius is the drawn size. */
 export const ENEMY_TYPES = {
   walker: { speed: 60, wordLen: [4, 6], knockbackResist: 0, radius: 20 },
-  runner: { speed: 120, wordLen: [3, 4], knockbackResist: 0, radius: 14 },
+  runner: { speed: 96, wordLen: [3, 4], knockbackResist: 0, radius: 14 },
   brute: { speed: 30, wordLen: [8, 12], knockbackResist: 0.8, radius: 32 },
   bomber: { speed: 60, wordLen: [5, 6], knockbackResist: 0, radius: 20 },
 };

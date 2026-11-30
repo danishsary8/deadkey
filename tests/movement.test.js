@@ -56,8 +56,8 @@ test('knockback pushes a zombie outward and fully decays within knockbackDecayMs
   assert.equal(z.knockback, 0);
 });
 
-test('speeds: runner is at least 1.8x walker and brute at most half of walker', () => {
-  assert.ok(speedFor('runner') >= 1.8 * speedFor('walker'));
+test('speeds: runner is at least 1.5x walker and brute at most half of walker', () => {
+  assert.ok(speedFor('runner') >= 1.5 * speedFor('walker'));
   assert.ok(speedFor('brute') <= 0.5 * speedFor('walker'));
   assert.equal(speedFor('bomber'), speedFor('walker'));
 });

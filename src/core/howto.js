@@ -33,7 +33,7 @@ export const HOME_TIPS = [
 export const RULES = [
   { key: 'brain', text: 'Type the word above a zombie to stop it.' },
   { key: 'sa...', text: 'Words that start the same are hit together. The next letter picks one.' },
-  { key: 'oops', text: 'A wrong key jams your gun for a moment. Accuracy beats speed.' },
+  { key: 'oops', text: 'A wrong key jams the gun for a moment; keys you press meanwhile still count.' },
   { key: 'wall', text: 'Zombies that reach the red line break your wall. 10 breaks and it is over.' },
   { key: 'Space', text: 'Type 25 keys with no mistake, then press Space to blast every zombie back.' },
   { key: 'Esc', text: 'Backspace clears what you typed. Esc pauses the game.' },

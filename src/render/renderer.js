@@ -20,12 +20,13 @@ function badgeWidth(word, nextLetter) {
   return textWidth(word, 3) + 24 + (nextLetter ? 30 : 0);
 }
 
-function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
+function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold, danger = 0) {
   const w = badgeWidth(word.toLowerCase(), nextLetter) + (gold ? 40 : 0);
   const h = BADGE_H;
+  // danger (0..1): this zombie reaches the wall within about two seconds, so the badge turns red and pulses
   pixelPanel(ctx, x - w / 2, y - h / 2, w, h, {
-    fill: '#0a0e17',
-    border: gold ? '#ffc933' : isLit ? '#22e6ff' : '#3a4a6b',
+    fill: danger > 0 && !isLit ? `rgba(70,12,24,${0.6 + 0.4 * danger})` : '#0a0e17',
+    border: isLit ? '#22e6ff' : danger > 0 ? '#ff3b5c' : gold ? '#ffc933' : '#3a4a6b',
     u: 3,
   });
   const startX = x - w / 2 + 12;
@@ -37,6 +38,16 @@ function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
   if (gold) drawText(ctx, '2X', startX + textWidth(shown, 3) + 12, y, { s: 3, color: '#ffc933', baseline: 'middle' });
   if (nextLetter) chip(ctx, x + w / 2 - 20, y, nextLetter);
 }
+
+/** 0 when a zombie is far from the wall; pulses between 0.4 and 1 once it is under two seconds away. */
+export function dangerLevel(z, nowMs) {
+  const speed = -(z.vx ?? 0);
+  if (speed <= 0) return 0;
+  const eta = (z.x - CONFIG.breachX) / speed;
+  if (eta > DANGER_SEC) return 0;
+  return 0.7 + 0.3 * Math.sin(nowMs / 90);
+}
+const DANGER_SEC = 2;
 
 /** Draws the whole battle scene for the current state. */
 const defaultSprites = createCodeSprites();
@@ -119,7 +130,7 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   for (const z of state.zombies) {
     const p = spots.get(z.id);
     const isLit = litSet.has(z.id);
-    drawBadge(ctx, p.x, p.y, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id), !!z.gold);
+    drawBadge(ctx, p.x, p.y, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id), !!z.gold, dangerLevel(z, nowMs));
   }
 
   // slim HUD strips: zombies pass under them, so the text stays clean

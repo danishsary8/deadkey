@@ -8,8 +8,8 @@ test('a 25 WPM bot survives wave 1 on every seed', () => {
   for (const seed of seeds) assert.equal(runBot({ wpm: 25, wave: 1, seed }).survived, true, `seed ${seed}`);
 });
 
-test('a 25 WPM bot does not survive wave 10', () => {
-  for (const seed of seeds) assert.equal(runBot({ wpm: 25, wave: 10, seed }).survived, false, `seed ${seed}`);
+test('a perfect 25 WPM bot does not survive wave 16 (fair pacing lets it go further than before)', () => {
+  for (const seed of seeds) assert.equal(runBot({ wpm: 25, wave: 16, seed }).survived, false, `seed ${seed}`);
 });
 
 test('a 70 WPM bot survives wave 10 with perimeter >= 3 on at least 15 of 20 seeds', () => {

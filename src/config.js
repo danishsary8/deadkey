@@ -8,7 +8,7 @@ export const CONFIG = {
   laneYs: [125, 220, 315, 410, 505],
   breachX: 250, // a zombie that reaches this x gets past the wall
   spawnX: 1340, // just off the right edge
-  laneSpeedScale: 2, // the field is wider than the old ring, so zombies walk faster
+  laneSpeedScale: 1.6, // the field is wider than the old ring, so zombies walk faster
   laneGapPx: 90, // minimum spacing between zombies in one lane
 
   // Input and combat (spec)
@@ -19,7 +19,7 @@ export const CONFIG = {
   profileStorageKey: 'deadkey.profile.v1',
 
   // Tunables (designer's calls, adjust in Task 19)
-  speedPerWave: 0.07,
+  speedPerWave: 0.05,
   slowFieldRadius: 420,
   knockbackPerHit: 18,
   knockbackDecayMs: 400,

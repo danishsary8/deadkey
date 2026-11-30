@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test \"tests/**/*.test.js\"",
+    "balance": "node tools/balance.js"
   },
   "description": "DEADKEY: a zombie typing game that teaches touch typing. Plain JavaScript + HTML5 canvas, no dependencies.",
   "author": "Sary Danish",

@@ -1,6 +1,6 @@
 import { startLoop } from './game/gameLoop.js';
 import { attachInput } from './game/input.js';
-import { applyKey, createState, repairWall } from './game/state.js';
+import { createState, pressKey, releaseHeld, repairWall } from './game/state.js';
 import { stepZombies } from './game/movement.js';
 import { separate } from './game/separation.js';
 import { createWaveDirector, createWavePicker } from './game/waves.js';
@@ -355,8 +355,17 @@ attachInput(window, (key) => {
   if (flow.state === 'playing') {
     if (key === 'Escape') return pauseGame();
     if ((state.readyMs ?? 0) > 0) return; // countdown: keys do nothing yet
-    const before = state.score;
-    const res = applyKey(state, key, performance.now());
+    const res = pressKey(state, key, performance.now());
+    onTypingResult(res);
+  }
+  if (flow.state === 'report') {
+    const id = { Enter: 'again', Q: 'menu', L: 'modes' }[key];
+    if (id) press(id);
+  }
+});
+
+/** Sound, particles and tutorial progress for one typed key (also used for keys replayed after a jam). */
+function onTypingResult(res) {
     const wasDone = tutorial.done;
     if (!state.lesson) tutorialOnKey(tutorial, res, performance.now());
     if (!wasDone && tutorial.done) {
@@ -382,7 +391,7 @@ attachInput(window, (key) => {
     } else if (res.kind === 'kill') {
       const color = res.gold ? '#ffc933' : KILL_COLOR[res.type] ?? '#fff';
       particles.push(...spawnBurst(rng, res.at.x, res.at.y, color, res.blastIds ? 36 : 16, res.blastIds ? 420 : 240));
-      particles.push(floatText(res.at.x, res.at.y - 30, `+${state.score - before}`, res.gold ? '#ffc933' : '#e8f1ff'));
+      particles.push(floatText(res.at.x, res.at.y - 30, `+${res.gain ?? 0}`, res.gold ? '#ffc933' : '#e8f1ff'));
       hitStopUntil = performance.now() + (reduceFx ? 0 : res.blastIds ? 120 : 50);
       if (res.blastIds) {
         audio.explosion();
@@ -392,12 +401,7 @@ attachInput(window, (key) => {
         trauma = Math.min(1, trauma + 0.12);
       }
     }
-  }
-  if (flow.state === 'report') {
-    const id = { Enter: 'again', Q: 'menu', L: 'modes' }[key];
-    if (id) press(id);
-  }
-});
+}
 
 startLoop({
   update(dt) {
@@ -441,6 +445,7 @@ startLoop({
     }
     if (performance.now() < hitStopUntil) return;
     if (!tickRun(flow, state, dt * 1000)) return;
+    for (const r of releaseHeld(state, performance.now())) onTypingResult(r); // keys typed during a jam
     if (state.lesson) {
       if (lessonRun.update(dt * 1000, state).event === 'lessonClear') {
         finishLesson(true);
