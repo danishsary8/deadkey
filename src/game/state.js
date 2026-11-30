@@ -119,10 +119,10 @@ export function applyKey(state, key, nowMs) {
       if (best) best.o.knockback += CONFIG.knockbackPerHit * 3 * (1 - ENEMY_TYPES[best.o.type].knockbackResist);
     }
     if (dead.type === 'bomber') {
-      return { kind: 'kill', killedId: r.id, blastIds: explodeBomber(state, r.id) };
+      return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, blastIds: explodeBomber(state, r.id) };
     }
     removeZombie(state, r.id);
-    return { kind: 'kill', killedId: r.id };
+    return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold };
   }
 
   // A wrong key never throws away typed progress: the player just retypes the right letter.
