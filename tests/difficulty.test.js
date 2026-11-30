@@ -67,3 +67,15 @@ test('wave runner marks gold zombies from state.weakKeys', () => {
   r.tick(3000, s);
   assert.equal(s.zombies[0].gold, true);
 });
+
+test('no more than about a third of a wave is gold even when every word has a weak key', () => {
+  const s = createState();
+  s.weakKeys = ['A', 'E', 'I', 'O'];
+  const words = ['DEAD', 'LEAF', 'BEAT', 'ZERO', 'GEAR', 'BEAR', 'TEAR', 'NEAR', 'HEAD', 'READ', 'LEAD', 'MEAT'];
+  let i = 0;
+  const r = createWaveRunner(waveSpec(1), createRng(2), () => words[i++ % words.length]);
+  for (let n = 0; n < 40; n++) r.tick(3000, s);
+  const gold = s.zombies.filter((q) => q.gold).length;
+  assert.ok(gold <= Math.ceil(s.zombies.length * 0.35) + 1, `${gold}/${s.zombies.length}`);
+  assert.ok(gold >= 1);
+});

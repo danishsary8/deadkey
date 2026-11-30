@@ -37,6 +37,7 @@ export function createWaveRunner(spec, rng, pickWord) {
   const queue = [];
   for (const [type, n] of Object.entries(spec.mix)) for (let i = 0; i < n; i++) queue.push(type);
   shuffle(queue, rng);
+  let goldCount = 0;
   let acc = spec.spawnIntervalMs; // first zombie arrives on the first tick
   const runner = {
     spawned: 0,
@@ -51,8 +52,11 @@ export function createWaveRunner(spec, rng, pickWord) {
       const type = queue[runner.spawned];
       const word = pickWord(rng, type, state.zombies.map((z) => z.word));
       if (word === null) return;
+      // At most about a third of a wave is gold, so 2x stays special even when weak keys are common letters.
+      const gold = isGold(word, state.weakKeys ?? []) && goldCount < Math.ceil((runner.spawned + 1) * 0.35);
+      if (gold) goldCount += 1;
       const p = spawnPosition(rng, CONFIG.turret, CONFIG.spawnRadius);
-      state.zombies.push({ id: state.nextId++, word, x: p.x, y: p.y, vx: 0, vy: 0, type, knockback: 0, gold: isGold(word, state.weakKeys ?? []) });
+      state.zombies.push({ id: state.nextId++, word, x: p.x, y: p.y, vx: 0, vy: 0, type, knockback: 0, gold });
       runner.spawned += 1;
       acc = 0;
     },

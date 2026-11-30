@@ -3,7 +3,7 @@ export const MODES = {
   beginner: {
     id: 'beginner',
     name: 'Beginner',
-    blurb: 'Slow zombies, short easy words, no weapon jam.',
+    blurb: 'Slow, easy words, no jam',
     speed: 0.55,
     spawn: 1.6,
     maxTier: 'easy',
@@ -14,7 +14,7 @@ export const MODES = {
   normal: {
     id: 'normal',
     name: 'Normal',
-    blurb: 'The intended challenge. Words grow with each wave.',
+    blurb: 'The intended challenge',
     speed: 1,
     spawn: 1,
     maxTier: 'hard',
@@ -25,7 +25,7 @@ export const MODES = {
   hard: {
     id: 'hard',
     name: 'Hard',
-    blurb: 'Fast zombies, quick spawns, longer words sooner.',
+    blurb: 'Fast zombies, quick spawns',
     speed: 1.25,
     spawn: 0.8,
     maxTier: 'hard',

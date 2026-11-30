@@ -42,7 +42,7 @@ export function drawMenu(ctx, nowMs, modes, selectedId) {
     ctx.fillText(`${i + 1}  ${m.name.toUpperCase()}`, x + cw / 2, 516);
     ctx.fillStyle = '#8fa0ba';
     ctx.font = `500 11px ${MONO}`;
-    ctx.fillText(m.blurb.length > 40 ? m.blurb.slice(0, 38) + '..' : m.blurb, x + cw / 2, 546);
+    ctx.fillText(m.blurb, x + cw / 2, 546);
   });
   ctx.fillStyle = '#566580';
   ctx.font = `500 12px ${MONO}`;
