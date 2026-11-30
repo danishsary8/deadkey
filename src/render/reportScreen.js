@@ -9,7 +9,8 @@ export function drawReportScreen(ctx, report) {
   const W = CONFIG.width;
   ctx.fillStyle = 'rgba(6,9,16,0.97)';
   ctx.fillRect(0, 0, W, CONFIG.height);
-  drawText(ctx, 'PERIMETER BREACHED', W / 2, 36, { s: 3, color: '#ff8097', align: 'center' });
+  const head = [report.modeName?.toUpperCase(), 'WALL BROKEN', report.newBest ? 'NEW BEST!' : null].filter(Boolean).join('  ·  ');
+  drawText(ctx, head, W / 2, 36, { s: 3, color: report.newBest ? '#ffc933' : report.modeColor ?? '#ff8097', align: 'center' });
   drawText(ctx, `YOU REACHED WAVE ${report.stats.wave}`, W / 2, 76, { s: 6, color: '#e8f1ff', align: 'center', shadow: '#1d2740' });
 
   const s = report.stats;
@@ -37,9 +38,9 @@ export function drawReportScreen(ctx, report) {
       drawText(ctx, k, x, y + 20, { s: 3, color: st ? COLORS[st] : '#566580', align: 'center', baseline: 'middle' });
     });
   });
-  drawText(ctx, 'SMOOTH', 300, 440, { s: 3, color: '#39ff88', align: 'center' });
+  drawText(ctx, 'SMOOTH', 280, 440, { s: 3, color: '#39ff88', align: 'center' });
   drawText(ctx, 'SLOWER', 400, 440, { s: 3, color: '#ffb020', align: 'center' });
-  drawText(ctx, 'WEAK', 500, 440, { s: 3, color: '#ff3b5c', align: 'center' });
+  drawText(ctx, 'WEAK', 515, 440, { s: 3, color: '#ff3b5c', align: 'center' });
 
   drawText(ctx, 'SPEED CHANGES VS BEFORE', 760, 246, { s: 3, color: '#b7c4da' });
   const rows = report.deltas.slice(0, 7);

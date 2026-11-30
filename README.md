@@ -30,6 +30,20 @@ The title screen has a **How to play** page (shown automatically before the firs
 
 During lessons, the bottom bar names the finger for the next key. Streaks of correct keys get a cheer (Nice!, Great!, On fire!, ...).
 
+## Difficulty levels (Survive)
+
+| Level | Speed | Wall | Twist |
+|---|---|---|---|
+| Chill | x0.4 | 15 | Short easy words, no jam |
+| Beginner | x0.55 | 12 | Easy words, no jam |
+| Easy | x0.75 | 10 | Medium words, 150 ms jam |
+| Normal | x1 | 10 | The intended challenge |
+| Hard | x1.25 | 8 | Quick spawns, 300 ms jam |
+| Nightmare | x1.5 | 6 | Starts at wave 3, 400 ms jam |
+| Hardcore | x1.6 | 3 | Every typo also breaks the wall |
+
+Your best wave on each level is saved. Bot check (first wave a perfect typist loses half the wall): Chill 10 wpm ~14; Beginner 15 wpm ~13; Easy 25 wpm ~10; Normal 40 wpm ~12; Hard 55 wpm ~9; Nightmare 70 wpm ~7; Hardcore 70 wpm ~6.
+
 ## Play
 
 Open `index.html` through any static server, for example:

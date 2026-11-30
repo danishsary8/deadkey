@@ -5,7 +5,8 @@ import { stepZombies } from './game/movement.js';
 import { separate } from './game/separation.js';
 import { createWaveDirector, createWavePicker } from './game/waves.js';
 import { createFlow, tickRun } from './game/flow.js';
-import { MODES, MODE_ORDER } from './core/modes.js';
+import { BESTS_KEY, MODES, MODE_ORDER, bestOf, deserializeBests, recordBest, serializeBests } from './core/modes.js';
+import { drawModeSelect, modeRects } from './render/modeSelect.js';
 import { drawMenu, drawPause, menuRects } from './render/overlays.js';
 import { LESSONS, isUnlocked, loadProgress, nextLessonIndex, recordResult, saveProgress, starsOf, totalStars } from './core/lessons.js';
 import { applyLesson, createLessonRun, lessonResult } from './game/lesson.js';
@@ -83,7 +84,7 @@ function restart() {
   report = null;
   overAt = 0;
   flow.send('again');
-  director = createWaveDirector({ rng, makePicker });
+  director = createWaveDirector({ rng, makePicker, startWave: state.mode.startWave ?? 1 });
 }
 let pick = null;
 const flow = createFlow();
@@ -127,9 +128,32 @@ function howtoSeen() {
   }
 }
 
+// Best wave per difficulty, saved in the browser.
+const bests = (() => {
+  try {
+    return deserializeBests(storage.getItem(BESTS_KEY));
+  } catch {
+    return deserializeBests(null);
+  }
+})();
+let modeSel = MODE_ORDER.indexOf(modeId);
+function openModes() {
+  modeSel = MODE_ORDER.indexOf(modeId);
+  flow.send('modes');
+}
+function chooseMode(i) {
+  modeId = MODE_ORDER[i];
+  try {
+    storage.setItem(MODE_KEY, modeId);
+  } catch {
+    // not saved
+  }
+  startSurvival();
+}
 function startSurvival() {
   state = newRun();
-  director = createWaveDirector({ rng, makePicker });
+  particles = [];
+  director = createWaveDirector({ rng, makePicker, startWave: state.mode.startWave ?? 1 });
   flow.send('start');
 }
 function openLessons() {
@@ -176,7 +200,12 @@ function cycleMode(dir) {
 
 attachInput(window, (key) => {
   if (flow.state === 'menu') {
-    if (key === 'Enter') [openLessons, startSurvival, () => openHowTo('menu')][menuIndex]();
+    if (key === 'Enter') [openLessons, openModes, () => openHowTo('menu')][menuIndex]();
+    return;
+  }
+  if (flow.state === 'modes') {
+    if (key === 'Enter') chooseMode(modeSel);
+    else if (key === 'Escape') flow.send('back');
     return;
   }
   if (flow.state === 'lessons') {
@@ -291,6 +320,14 @@ startLoop({
           state.before,
           state.runProfile,
         );
+        report.modeName = state.mode.name;
+        report.modeColor = state.mode.color;
+        report.newBest = recordBest(bests, state.mode.id, { wave: state.wave, score: state.score }) && state.score > 0;
+        try {
+          storage.setItem(BESTS_KEY, serializeBests(bests));
+        } catch {
+          // not saved
+        }
       }
       return;
     }
@@ -335,7 +372,11 @@ startLoop({
   render() {
     const t = performance.now();
     if (flow.state === 'menu') {
-      drawMenu(ctx, t, { index: menuIndex, modeName: MODES[modeId].name, stars: totalStars(progress), hover: hoverCard('menu') });
+      drawMenu(ctx, t, { index: menuIndex, modeName: MODES[modeId].name, modeColor: MODES[modeId].color, best: bestOf(bests, modeId), stars: totalStars(progress), hover: hoverCard('menu') });
+      return;
+    }
+    if (flow.state === 'modes') {
+      drawModeSelect(ctx, modeSel, bests, t, hoverCard('modes'));
       return;
     }
     if (flow.state === 'lessons') {
@@ -402,7 +443,7 @@ function toCanvas(e) {
   return { x: ((e.clientX - r.left) * CONFIG.width) / r.width, y: ((e.clientY - r.top) * CONFIG.height) / r.height };
 }
 function cardAt(stateName, p) {
-  const rects = stateName === 'menu' ? menuRects() : stateName === 'upgrade' ? upgradeCardRects() : stateName === 'lessons' ? lessonCardRects() : [];
+  const rects = stateName === 'menu' ? menuRects() : stateName === 'modes' ? modeRects() : stateName === 'upgrade' ? upgradeCardRects() : stateName === 'lessons' ? lessonCardRects() : [];
   return rects.findIndex((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y - 4 && p.y <= r.y + r.h);
 }
 function hoverCard(stateName) {
@@ -420,10 +461,12 @@ canvas.addEventListener('click', (e) => {
   if (flow.state === 'menu') {
     menuIndex = i;
     const r = menuRects()[1];
-    if (i === 1 && p.x > r.x + r.w - 200 && p.y < r.y + 50) cycleMode(modeId === 'hard' ? -2 : 1);
+    if (i === 1 && p.x > r.x + r.w - 200 && p.y < r.y + 50) cycleMode(modeId === MODE_ORDER.at(-1) ? -MODE_ORDER.length : 1);
     else if (i === 0) openLessons();
     else if (i === 2) openHowTo('menu');
-    else startSurvival();
+    else openModes();
+  } else if (flow.state === 'modes') {
+    chooseMode(i);
   } else if (flow.state === 'lessons') {
     lessonSel = i;
     openLesson(i);
@@ -442,6 +485,11 @@ window.addEventListener('keydown', (e) => {
     else if (e.key === '1' || e.key === '2' || e.key === '3') menuIndex = Number(e.key) - 1;
     else if (e.key === 'ArrowLeft') cycleMode(-1);
     else if (e.key === 'ArrowRight') cycleMode(1);
+  } else if (flow.state === 'modes') {
+    if (e.key === 'ArrowUp') modeSel = Math.max(0, modeSel - 1);
+    else if (e.key === 'ArrowDown') modeSel = Math.min(MODE_ORDER.length - 1, modeSel + 1);
+    else if (/^[1-7]$/.test(e.key)) modeSel = Number(e.key) - 1;
+    if (e.key.startsWith('Arrow')) e.preventDefault();
   } else if (flow.state === 'howto') {
     if (e.key === 'ArrowRight') howtoPage = Math.min(HOWTO_PAGES.length - 1, howtoPage + 1);
     else if (e.key === 'ArrowLeft') howtoPage = Math.max(0, howtoPage - 1);

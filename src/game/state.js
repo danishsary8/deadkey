@@ -10,21 +10,23 @@ import { fireOverdrive } from './overdrive.js';
 
 /** Creates a fresh game state. Zombies are { id, word, x, y, vx, vy, type, knockback }. */
 export function createState(modeId = 'normal') {
+  const mode = MODES[modeId] ?? MODES.normal;
   return {
-    mode: MODES[modeId] ?? MODES.normal,
+    mode,
+    perimeterMax: mode.wall ?? CONFIG.perimeterMax,
     zombies: [],
     buffer: '',
     jamUntilMs: 0,
     lastTypo: null,
     combo: 0,
     stats: { correct: 0, total: 0 },
-    perimeter: CONFIG.perimeterMax,
+    perimeter: mode.wall ?? CONFIG.perimeterMax,
     score: 0,
     nextId: 1,
     over: false,
     runMs: 0,
     pressure: 1,
-    wave: 1,
+    wave: mode.startWave ?? 1,
     mutations: [],
     streak: 0,
     overdriveReady: false,
@@ -150,5 +152,6 @@ export function applyKey(state, key, nowMs) {
   state.lastTypo = { key: normalizeKey(key), atMs: nowMs };
   if (state.jamGuardReady) state.jamGuardReady = false;
   else state.jamUntilMs = nowMs + (state.mode.jamMs ?? CONFIG.jamMs);
+  if (state.mode.typoCost) state.perimeter = Math.max(0, state.perimeter - state.mode.typoCost);
   return { kind: 'typo' };
 }

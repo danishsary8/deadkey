@@ -21,7 +21,7 @@ export function menuRects() {
 }
 
 /** Title screen: two choices, Learn (guided lessons) and Survive (endless waves, with a difficulty). */
-export function drawMenu(ctx, nowMs, { index, modeName, stars, hover = -1 }) {
+export function drawMenu(ctx, nowMs, { index, modeName, modeColor = '#ffb020', best = null, stars, hover = -1 }) {
   ctx.fillStyle = '#080c14';
   ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
   const W = CONFIG.width;
@@ -40,7 +40,7 @@ export function drawMenu(ctx, nowMs, { index, modeName, stars, hover = -1 }) {
 
   const rows = [
     { title: 'Learn to type', sub: stars > 0 ? `12 short lessons. ${stars} stars earned.` : '12 short lessons. Start here if you are new.' },
-    { title: 'Survive', sub: 'Endless waves. How long can you last?' },
+    { title: 'Survive', sub: best ? `7 difficulty levels. Your best here: wave ${best.wave}.` : '7 difficulty levels, from Chill to Hardcore.' },
     { title: 'How to play', sub: 'Where to put your hands, and the rules. One minute.' },
   ];
   const rects = menuRects();
@@ -54,7 +54,7 @@ export function drawMenu(ctx, nowMs, { index, modeName, stars, hover = -1 }) {
     });
     drawText(ctx, row.title, x + 28, y + 27, { s: 3.8, color: sel ? '#ffffff' : '#a9b8d0', baseline: 'middle' });
     drawText(ctx, row.sub, x + 28, y + 57, { s: 2.3, color: '#8fa0ba', baseline: 'middle' });
-    if (i === 1) drawText(ctx, `< ${modeName} >`, x + w - 28, y + 27, { s: 3, color: sel ? '#ffb020' : '#6f7f9c', align: 'right', baseline: 'middle' });
+    if (i === 1) drawText(ctx, `< ${modeName} >`, x + w - 28, y + 27, { s: 3, color: sel ? modeColor : '#6f7f9c', align: 'right', baseline: 'middle' });
   });
   drawText(ctx, 'Up and down to choose   Enter to start   Left and right: difficulty', W / 2, 590, { s: 2.4, color: '#6f7f9c', align: 'center' });
   const blink = Math.floor(nowMs / 600) % 2;

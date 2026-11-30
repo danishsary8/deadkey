@@ -38,7 +38,7 @@ export function createWaveRunner(spec, rng, pickWord) {
   for (const [type, n] of Object.entries(spec.mix)) for (let i = 0; i < n; i++) queue.push(type);
   shuffle(queue, rng);
   let goldCount = 0;
-  let acc = spec.spawnIntervalMs; // first zombie arrives on the first tick
+  let acc = Infinity; // first zombie arrives on the first tick
   const runner = {
     spawned: 0,
     total: spec.count,
@@ -48,7 +48,7 @@ export function createWaveRunner(spec, rng, pickWord) {
     tick(dtMs, state) {
       if (runner.done) return;
       acc += dtMs;
-      if (acc < spec.spawnIntervalMs) return;
+      if (acc < spec.spawnIntervalMs * (state.mode?.spawn ?? 1)) return;
       const type = queue[runner.spawned];
       const word = pickWord(rng, type, state.zombies.map((z) => z.word));
       if (word === null) return;

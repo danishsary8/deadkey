@@ -85,3 +85,8 @@ Not in v1. Keep v1 ready for it:
 ## Update 2026-11-30 (How to play + hand guide)
 - New `howto` flow state (menu row 3, H on a lesson intro, auto-shown once before the first lesson; seen flag `deadkey.howto.v1`). Page 1: animated hand-placement guide drawn in code (`src/render/howto.js`, demo timing in `src/core/howto.js`). Page 2: rule cards.
 - `fingerName` / `fingerHint` / `HOME_KEYS` in `src/core/keyboard.js`; lessons show the finger for the next key. Streak cheers at 10/25/50/75/100 (`streakCallout`). 172 tests pass.
+
+## Update 2026-11-30 (7 difficulty levels)
+- `src/core/modes.js`: chill, beginner, easy, normal, hard, nightmare, hardcore. New fields: `wall` (start perimeter), `startWave`, `typoCost` (hardcore), `color`. Best wave per mode saved (`deadkey.best.v1`).
+- New `modes` flow state + `src/render/modeSelect.js` chooser (Survive -> chooser). Wall bar scales to any wall size (label now "WALL").
+- Bug fixed: `mode.spawn` was never applied; the wave runner now multiplies the spawn interval by it. 179 tests pass.

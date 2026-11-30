@@ -54,12 +54,15 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
 
 /** Top-right perimeter health: ten chunky cells. */
 export function drawPerimeter(ctx, state) {
-  const x = CONFIG.width - 24 - 10 * 18;
-  drawText(ctx, 'PERIMETER', x - 12, 24, { s: 2, color: DIM, align: 'right', baseline: 'middle' });
-  for (let i = 0; i < CONFIG.perimeterMax; i++) {
+  // the bar keeps the same width whatever the wall size, so 3 or 15 cells both fit
+  const max = state.perimeterMax ?? CONFIG.perimeterMax;
+  const step = 180 / max;
+  const x = CONFIG.width - 24 - 180;
+  drawText(ctx, 'WALL', x - 12, 24, { s: 2, color: DIM, align: 'right', baseline: 'middle' });
+  for (let i = 0; i < max; i++) {
     const on = i < state.perimeter;
     ctx.fillStyle = on ? '#ff3b5c' : '#1d2740';
-    ctx.fillRect(x + i * 18, 14, 15, 20);
+    ctx.fillRect(Math.round(x + i * step), 14, Math.max(4, Math.round(step) - 3), 20);
   }
 }
 
