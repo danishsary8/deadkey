@@ -8,7 +8,9 @@ Last updated: 2026-11-30. Update this file after every task.
 - [x] Design doc written and **approved by the user** (`docs/superpowers/specs/2026-11-30-deadkey-design.md`).
 - [x] Interface mockups made: `docs/design/Main.dc.html` (battle), `Upgrade.dc.html`, `Report.dc.html`.
 - [x] Implementation plan written (`docs/superpowers/plans/2026-11-30-deadkey.md`, 19 tasks in 9 stages).
-- [ ] **Next: Task 1 (scaffold and fixed-step loop).** No game code exists yet.
+- [x] Tasks 1 to 6 built on branch `build` (35 tests passing): loop, matcher, input, state, spawning/movement, prefix-fork rendering.
+- [ ] **GATE (Task 6): waiting for the user to play-test the prototype and say whether forking is fun.** Do not start Task 7 until they say to continue.
+- Next after the gate: Task 7 (enemy types and bomber explosion). Progress ledger: `.superpowers/sdd/2026-11-30-deadkey/progress.md` (git-ignored; if missing, trust `git log` and the plan checkboxes).
 
 ## Decisions made (do not reopen without asking the user)
 
@@ -36,6 +38,15 @@ Claude (this work), Codex, Gemini (AI Studio, Antigravity), Replit, others. Sugg
 
 > You are continuing the DEADKEY project. Read CLAUDE.md, HANDOFF.md, the design spec and the implementation plan in this folder, then continue at the next unchecked task. Work one task at a time, test first, commit each task, verify before claiming done, keep replies short, and stop at the play-test gate in Task 6. The user wants it built perfectly with no time limit.
 
+## Rulings made while building (Tasks 1 to 6)
+
+- Test script is `node --test "tests/**/*.test.js"` (the plan's `node --test tests/` fails on Node 22).
+- Knockback is pending outward displacement in px, spent with an ease-out and snapped to 0 under 0.5 px.
+- Plan's movement test distance changed from 200 px to 400 px (200 px is already inside the 290 px breach line).
+- Typed keys during a jam are dropped and not counted in accuracy.
+- Browser check is not possible from the build sandbox; the user plays the published prototype at the gate.
+
 ## Session log
 
 - 2026-11-30: brainstormed, designed, mocked up the three screens, wrote the plan and these handoff files. Original chat was on a free-trial account that ends Dec 3, 2026.
+- 2026-11-30: built Tasks 1 to 6 (branch `build`), published a playable prototype for the Task 6 gate.
