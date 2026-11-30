@@ -3,7 +3,7 @@ export const CONFIG = {
   // Canvas and layout (spec: docs/design/Main.dc.html)
   width: 1280,
   height: 720,
-  turret: { x: 640, y: 390 },
+  turret: { x: 640, y: 350 },
   breachRadius: 190,
   safeRadius: 70,
   spawnRadius: 640,

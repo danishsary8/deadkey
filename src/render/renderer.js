@@ -4,7 +4,7 @@ import { createCodeSprites } from './characters.js';
 import { clampToField, layoutBadges } from './badgeLayout.js';
 import { drawGround } from './ground.js';
 import { drawText, pixelPanel, textWidth } from './pixel.js';
-import { chip, drawBufferPanel, drawOverdrive, drawPerimeter, drawTopBar } from './hud.js';
+import { BOTTOM_Y, TOP_H, chip, drawBufferPanel, drawOverdrive, drawPerimeter, drawTopBar } from './hud.js';
 
 const TYPED = '#39ff88';
 const UNTYPED = '#e8f1ff';
@@ -90,7 +90,7 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
     sprites.draw(ctx, z.type, { x: z.x, y: z.y, facing: face, frame: Math.floor(nowMs / 220 + z.id) % 2, lit: isLit, gold: !!z.gold, pop: Math.max(0, 1 - (nowMs - (z.hitAtMs ?? -1e9)) / 180) });
   }
 
-  const field = { left: 16, right: CONFIG.width - 16, top: 100, bottom: 598 };
+  const field = { left: 16, right: CONFIG.width - 16, top: TOP_H + 8, bottom: BOTTOM_Y - 8 };
   const items = state.zombies.map((z) =>
     clampToField(
       {
@@ -110,13 +110,13 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
     drawBadge(ctx, p.x, p.y, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id), !!z.gold);
   }
 
-  // solid HUD bands so zombies pass under the interface and the text is always clean
+  // slim HUD strips: zombies pass under them, so the text stays clean
   ctx.fillStyle = '#0b1019';
-  ctx.fillRect(0, 0, CONFIG.width, 90);
-  ctx.fillRect(0, 604, CONFIG.width, CONFIG.height - 604);
+  ctx.fillRect(0, 0, CONFIG.width, TOP_H);
+  ctx.fillRect(0, BOTTOM_Y, CONFIG.width, CONFIG.height - BOTTOM_Y);
   ctx.fillStyle = '#1b2742';
-  ctx.fillRect(0, 90, CONFIG.width, 2);
-  ctx.fillRect(0, 604, CONFIG.width, 2);
+  ctx.fillRect(0, TOP_H, CONFIG.width, 2);
+  ctx.fillRect(0, BOTTOM_Y - 2, CONFIG.width, 2);
   drawPerimeter(ctx, state);
   drawTopBar(ctx, state);
   drawOverdrive(ctx, state, nowMs);

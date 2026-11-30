@@ -198,15 +198,16 @@ startLoop({
     drawFrame(ctx, state, performance.now());
     drawParticles(ctx, particles);
     ctx.restore();
-    drawText(ctx, `F2 SOUND ${audio.muted ? 'OFF' : 'ON'}  F3 SHAKE ${reduceFx ? 'OFF' : 'ON'}`, CONFIG.width - 24, 62, {
+    drawText(ctx, `F2 SOUND ${audio.muted ? 'OFF' : 'ON'}  F3 SHAKE ${reduceFx ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 52, {
       s: 2,
       color: '#6f7f9c',
       align: 'right',
+      baseline: 'middle',
     });
     if (flow.state === 'playing') {
       const hint = tutorialHint(tutorial, state, performance.now());
       // tips live in the bottom strip under the buffer panel so they never cover a zombie
-      if (hint) drawText(ctx, hint, CONFIG.width / 2, 695, { s: textWidth(hint, 3) <= 1200 ? 3 : 2, color: '#ffd37a', align: 'center', shadow: '#3a2600' });
+      if (hint) drawText(ctx, hint, CONFIG.width / 2, CONFIG.height - 12, { baseline: 'middle', s: textWidth(hint, 2.6) <= 1200 ? 2.6 : 2, color: '#ffd37a', align: 'center' });
     }
     if (flow.state === 'menu') drawMenu(ctx, performance.now(), MODE_ORDER.map((id) => MODES[id]), modeId, hoverCard('menu'));
     if (flow.state === 'paused') drawPause(ctx);
