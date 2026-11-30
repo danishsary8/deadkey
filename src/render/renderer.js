@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { litIds, nextKeys } from '../core/matcher.js';
+import { createCodeSprites } from './characters.js';
 import { layoutBadges } from './badgeLayout.js';
 import { chip, drawBufferPanel, drawPerimeter, drawTopBar } from './hud.js';
 
@@ -39,7 +40,9 @@ function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter) {
 }
 
 /** Draws the whole battle scene for the current state. */
-export function drawFrame(ctx, state, nowMs) {
+const defaultSprites = createCodeSprites();
+
+export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   const { x: tx, y: ty } = CONFIG.turret;
   ctx.fillStyle = '#0a0e17';
   ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
@@ -78,31 +81,20 @@ export function drawFrame(ctx, state, nowMs) {
   ctx.arc(tx, ty, CONFIG.safeRadius, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#1b2a44';
-  ctx.beginPath();
-  ctx.arc(tx, ty, 20, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  // The soldier aims at a locked zombie, otherwise at the closest one.
+  let aimAt = null;
+  const pool = lit.length ? state.zombies.filter((z) => litSet.has(z.id)) : state.zombies;
+  for (const z of pool) {
+    const d = Math.hypot(z.x - tx, z.y - ty);
+    if (!aimAt || d < aimAt.d) aimAt = { z, d };
+  }
+  const aim = aimAt ? Math.atan2(aimAt.z.y - ty, aimAt.z.x - tx) : -Math.PI / 2;
+  sprites.draw(ctx, 'player', { x: tx, y: ty, facing: aim, frame: 0, lit: false, gold: false });
 
   for (const z of state.zombies) {
-    const r = SIZE[z.type] ?? 20;
     const isLit = litSet.has(z.id);
-    if (isLit) {
-      ctx.strokeStyle = 'rgba(34,230,255,0.55)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(z.x, z.y, r + 6, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.fillStyle = BODY[z.type] ?? BODY.walker;
-    ctx.beginPath();
-    ctx.arc(z.x, z.y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0a0e17';
-    ctx.beginPath();
-    ctx.arc(z.x - r * 0.35, z.y - r * 0.1, Math.max(2, r * 0.13), 0, Math.PI * 2);
-    ctx.arc(z.x + r * 0.35, z.y - r * 0.1, Math.max(2, r * 0.13), 0, Math.PI * 2);
-    ctx.fill();
+    const face = Math.atan2(ty - z.y, tx - z.x);
+    sprites.draw(ctx, z.type, { x: z.x, y: z.y, facing: face, frame: Math.floor(nowMs / 220 + z.id) % 2, lit: isLit, gold: !!z.gold });
   }
 
   const items = state.zombies.map((z) => ({
