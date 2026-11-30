@@ -64,7 +64,7 @@ Not in v1. Keep v1 ready for it:
 - Needs: a vetted Khmer word list by difficulty (native speaker review), a Khmer font, and the on-screen keyboard map in the run report.
 
 
-## Status: ALL 19 TASKS COMPLETE (2026-11-30)
+## Status: ALL 22 TASKS COMPLETE (19 core + Stage 10: modes, tutorial, README)
 - 132 tests pass (`npm test`). Browser smoke test passed (menu, play, mutation screen). Playable build: https://claude.ai/artifact/Qd5VLV2UNJRPZLL8SPnLXw
 - Difficulty (bot sim, tools/bot.js): 25 WPM hits a wall near wave 7, 40 WPM ~12, 55 WPM ~15, 70 WPM ~20.
 - NOT done yet: human playtest notes (slow + fast typist), Netlify deploy (needs user approval), final independent review by a fresh reviewer (only a self-review was done).
