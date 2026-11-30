@@ -77,26 +77,38 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function paintText(ctx, text, x, y, s, color) {
+function paintText(ctx, text, x, y, s, color, bold) {
   ctx.fillStyle = color;
+  const bw = bold ? Math.max(1, Math.round(s / 2)) : 0; // extra stroke weight in screen px
   for (let i = 0; i < text.length; i++) {
     const rows = ROWS[text[i]] ?? ROWS['?'];
     const gx = x + i * ADVANCE * s;
     for (let r = 0; r < 7; r++) {
       const row = rows[r];
-      for (let c = 0; c < 5; c++) if (row[c] === '#') ctx.fillRect(gx + c * s, y + r * s, s, s);
+      for (let c = 0; c < 5; c++) if (row[c] === '#') ctx.fillRect(gx + c * s, y + r * s, s + bw, s + bw);
     }
   }
 }
 
+/** Paints text with a dark outline (for contrast on any background) and heavier strokes. */
+function paintOutlined(ctx, text, x, y, s, color, outline, bold) {
+  const o = Math.max(1, Math.round(s / 2));
+  if (outline) for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [-o, -o], [o, o], [-o, o], [o, -o]]) paintText(ctx, text, x + dx, y + dy, s, outline, bold);
+  paintText(ctx, text, x, y, s, color, bold);
+}
+
 /**
- * Draws bitmap text. opts: s (pixel scale, default 2), color, align 'left'|'center'|'right',
- * baseline 'top'|'middle', shadow (colour for a hard drop shadow).
+ * Draws bitmap text. opts: s (pixel scale, default 3), color, align 'left'|'center'|'right',
+ * baseline 'top'|'middle', shadow (colour for a hard drop shadow), outline (dark edge, default on),
+ * bold (heavier strokes, default on).
  */
 export function drawText(ctx, text, x, y, opts = {}) {
-  const { s = 2, color = '#e8f1ff', align = 'left', baseline = 'top', shadow = null } = opts;
+  const { s = 3, color = '#e8f1ff', align = 'left', baseline = 'top', shadow = null, outline = '#05070d', bold = true } = opts;
   const t = String(text).toUpperCase();
   if (t.length === 0) return; // a zero-width canvas would make drawImage throw
+  const o = Math.max(1, Math.round(s / 2));
+  const pad = o + 1;
+  const bw = bold ? Math.max(1, Math.round(s / 2)) : 0;
   const w = textWidth(t, s);
   const h = 7 * s;
   let left = x;
@@ -105,20 +117,22 @@ export function drawText(ctx, text, x, y, opts = {}) {
   const top = baseline === 'middle' ? y - h / 2 : y;
   left = Math.round(left);
   const topR = Math.round(top);
-  if (shadow) paintText(ctx, t, left + s, topR + s, s, shadow);
-  const key = `${s}|${color}|${t}`;
+  if (shadow) paintText(ctx, t, left + s, topR + s, s, shadow, bold);
+  const key = `${s}|${color}|${outline}|${bold}|${t}`;
   let img = cache.get(key);
+  const cw = w + bw + pad * 2;
+  const ch = h + bw + pad * 2;
   if (img === undefined) {
-    const c = makeCanvas(w, h);
+    const c = makeCanvas(cw, ch);
     if (c) {
-      paintText(c.getContext('2d'), t, 0, 0, s, color);
+      paintOutlined(c.getContext('2d'), t, pad, pad, s, color, outline, bold);
       img = c;
     } else img = null;
     if (cache.size > CACHE_MAX) cache.clear();
     cache.set(key, img);
   }
-  if (img) ctx.drawImage(img, left, topR);
-  else paintText(ctx, t, left, topR, s, color);
+  if (img) ctx.drawImage(img, left - pad, topR - pad);
+  else paintOutlined(ctx, t, left, topR, s, color, outline, bold);
 }
 
 /** A hard-edged panel with notched corners and a drop shadow. */

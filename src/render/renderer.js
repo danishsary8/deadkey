@@ -10,14 +10,14 @@ const TYPED = '#39ff88';
 const UNTYPED = '#e8f1ff';
 const HALF = { walker: 32, runner: 24, brute: 40, bomber: 32 };
 
-const BADGE_H = 30;
+const BADGE_H = 38;
 
 function badgeWidth(word, nextLetter) {
-  return textWidth(word, 2) + 24 + (nextLetter ? 30 : 0);
+  return textWidth(word, 3) + 24 + (nextLetter ? 30 : 0);
 }
 
 function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
-  const w = badgeWidth(word, nextLetter) + (gold ? 30 : 0);
+  const w = badgeWidth(word, nextLetter) + (gold ? 40 : 0);
   const h = BADGE_H;
   pixelPanel(ctx, x - w / 2, y - h / 2, w, h, {
     fill: '#0a0e17',
@@ -27,9 +27,9 @@ function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
   const startX = x - w / 2 + 12;
   const typed = word.slice(0, typedLen);
   const rest = word.slice(typedLen);
-  drawText(ctx, typed, startX, y, { s: 2, color: TYPED, baseline: 'middle' });
-  drawText(ctx, rest, startX + textWidth(typed, 2), y, { s: 2, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
-  if (gold) drawText(ctx, '2X', x - w / 2 + w - (nextLetter ? 54 : 26), y, { s: 2, color: '#ffc933', baseline: 'middle' });
+  drawText(ctx, typed, startX, y, { s: 3, color: TYPED, baseline: 'middle' });
+  drawText(ctx, rest, startX + textWidth(typed, 3), y, { s: 3, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
+  if (gold) drawText(ctx, '2X', x - w / 2 + w - (nextLetter ? 58 : 30), y, { s: 3, color: '#ffc933', baseline: 'middle' });
   if (nextLetter) chip(ctx, x + w / 2 - 20, y, nextLetter);
 }
 

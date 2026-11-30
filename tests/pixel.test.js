@@ -26,6 +26,14 @@ test('drawText draws only fillRects of size s, never throws on unknown character
   drawText(ctx, 'Wave 1 ~ ok!', 10, 10, { s: 3 });
   const rects = ctx.calls.filter((c) => c[0] === 'fillRect');
   assert.ok(rects.length > 20);
+  assert.ok(rects.every((c) => c[3] === 5 && c[4] === 5)); // bold adds 2px to each 3px cell
+});
+
+test('drawText with bold off and no outline draws exact s-sized cells', () => {
+  const ctx = fakeCtx();
+  drawText(ctx, 'HI', 0, 0, { s: 3, bold: false, outline: null });
+  const rects = ctx.calls.filter((c) => c[0] === 'fillRect');
+  assert.ok(rects.length > 5);
   assert.ok(rects.every((c) => c[3] === 3 && c[4] === 3));
 });
 

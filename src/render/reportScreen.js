@@ -23,11 +23,11 @@ export function drawReportScreen(ctx, report) {
   cells.forEach(([label, value], i) => {
     const x = W / 2 - 500 + i * 200;
     pixelPanel(ctx, x + 10, 140, 180, 76, { fill: '#0b1324', border: '#2a3f66' });
-    drawText(ctx, label, x + 100, 152, { s: 2, color: '#8fa0ba', align: 'center' });
+    drawText(ctx, label, x + 100, 152, { s: 2, color: '#b7c4da', align: 'center' });
     drawText(ctx, value, x + 100, 178, { s: 4, color: '#22e6ff', align: 'center', shadow: '#0a3b4a' });
   });
 
-  drawText(ctx, 'YOUR KEYS THIS RUN', 400, 250, { s: 2, color: '#8fa0ba', align: 'center' });
+  drawText(ctx, 'YOUR KEYS THIS RUN', 400, 246, { s: 3, color: '#b7c4da', align: 'center' });
   ROWS.forEach((row, r) => {
     [...row].forEach((k, i) => {
       const x = 400 - (row.length * 46) / 2 + i * 46 + 23 + r * 12;
@@ -37,18 +37,18 @@ export function drawReportScreen(ctx, report) {
       drawText(ctx, k, x, y + 20, { s: 3, color: st ? COLORS[st] : '#566580', align: 'center', baseline: 'middle' });
     });
   });
-  drawText(ctx, 'SMOOTH', 300, 440, { s: 2, color: '#39ff88', align: 'center' });
-  drawText(ctx, 'SLOWER', 400, 440, { s: 2, color: '#ffb020', align: 'center' });
-  drawText(ctx, 'WEAK', 500, 440, { s: 2, color: '#ff3b5c', align: 'center' });
+  drawText(ctx, 'SMOOTH', 300, 440, { s: 3, color: '#39ff88', align: 'center' });
+  drawText(ctx, 'SLOWER', 400, 440, { s: 3, color: '#ffb020', align: 'center' });
+  drawText(ctx, 'WEAK', 500, 440, { s: 3, color: '#ff3b5c', align: 'center' });
 
-  drawText(ctx, 'SPEED CHANGES VS BEFORE', 760, 250, { s: 2, color: '#8fa0ba' });
+  drawText(ctx, 'SPEED CHANGES VS BEFORE', 760, 246, { s: 3, color: '#b7c4da' });
   const rows = report.deltas.slice(0, 7);
-  if (!rows.length) drawText(ctx, 'PLAY ANOTHER RUN TO SEE PROGRESS', 760, 286, { s: 2, color: '#566580' });
+  if (!rows.length) drawText(ctx, 'PLAY AGAIN TO SEE PROGRESS', 760, 286, { s: 3, color: '#8fa0ba' });
   rows.forEach((d, i) => {
     const y = 286 + i * 30;
     const c = d.trend === 'faster' ? '#39ff88' : d.trend === 'slower' ? '#ff3b5c' : '#8fa0ba';
     drawText(ctx, d.key, 760, y, { s: 3, color: '#e8f1ff' });
-    drawText(ctx, `${d.beforeMs} MS > ${d.afterMs} MS  ${d.trend.toUpperCase()}`, 810, y + 4, { s: 2, color: c });
+    drawText(ctx, `${d.beforeMs} MS > ${d.afterMs} MS  ${d.trend.toUpperCase()}`, 810, y + 4, { s: 3, color: c });
   });
 
   const blink = Math.floor(performance.now() / 500) % 2;

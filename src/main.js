@@ -6,11 +6,11 @@ import { separate } from './game/separation.js';
 import { createWaveDirector, createWavePicker } from './game/waves.js';
 import { createFlow, tickRun } from './game/flow.js';
 import { MODES, MODE_ORDER } from './core/modes.js';
-import { drawMenu, drawPause } from './render/overlays.js';
+import { drawMenu, drawPause, modeCardRects } from './render/overlays.js';
 import { createRng } from './core/rng.js';
 import { drawFrame } from './render/renderer.js';
 import { drawReportScreen } from './render/reportScreen.js';
-import { drawUpgradeScreen } from './render/upgradeScreen.js';
+import { drawUpgradeScreen, upgradeCardRects } from './render/upgradeScreen.js';
 import { applyMagnet, applyMutation, createPick, offerMutations, onWaveStart, pickKey } from './core/mutations.js';
 import { buildReport } from './core/report.js';
 import { accuracy, wpm } from './core/scoring.js';
@@ -18,7 +18,7 @@ import { deserializeProfile, loadProfile, saveProfile, serializeProfile, weakKey
 import { createTutorial, deserializeTutorial, serializeTutorial, tutorialHint, tutorialOnKey } from './game/tutorial.js';
 import { createAudio } from './audio/audio.js';
 import { decayTrauma, drawParticles, floatText, shakeOffset, spawnBurst, stepParticles } from './render/effects.js';
-import { drawText } from './render/pixel.js';
+import { drawText, textWidth } from './render/pixel.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -198,19 +198,19 @@ startLoop({
     drawFrame(ctx, state, performance.now());
     drawParticles(ctx, particles);
     ctx.restore();
-    drawText(ctx, `F2 SOUND ${audio.muted ? 'OFF' : 'ON'}  F3 SHAKE ${reduceFx ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 20, {
+    drawText(ctx, `F2 SOUND ${audio.muted ? 'OFF' : 'ON'}  F3 SHAKE ${reduceFx ? 'OFF' : 'ON'}`, CONFIG.width - 24, 62, {
       s: 2,
-      color: '#566580',
+      color: '#6f7f9c',
       align: 'right',
     });
     if (flow.state === 'playing') {
       const hint = tutorialHint(tutorial, state, performance.now());
       // tips live in the bottom strip under the buffer panel so they never cover a zombie
-      if (hint) drawText(ctx, hint, CONFIG.width / 2, 697, { s: 2, color: '#ffd37a', align: 'center', shadow: '#3a2600' });
+      if (hint) drawText(ctx, hint, CONFIG.width / 2, 695, { s: textWidth(hint.toUpperCase(), 3) <= 1200 ? 3 : 2, color: '#ffd37a', align: 'center', shadow: '#3a2600' });
     }
-    if (flow.state === 'menu') drawMenu(ctx, performance.now(), MODE_ORDER.map((id) => MODES[id]), modeId);
+    if (flow.state === 'menu') drawMenu(ctx, performance.now(), MODE_ORDER.map((id) => MODES[id]), modeId, hoverCard('menu'));
     if (flow.state === 'paused') drawPause(ctx);
-    if (flow.state === 'upgrade') drawUpgradeScreen(ctx, pick, state.wave, performance.now());
+    if (flow.state === 'upgrade') drawUpgradeScreen(ctx, pick, state.wave, performance.now(), hoverCard('upgrade'));
     if (flow.state === 'report') drawReportScreen(ctx, report);
   },
 });
@@ -232,8 +232,35 @@ window.addEventListener('blur', () => flow.send('blur'));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) flow.send('blur');
 });
-canvas.addEventListener('click', () => {
+// Mouse support: hover highlights and clicks on the difficulty and mutation cards.
+const mouse = { x: -1, y: -1 };
+function toCanvas(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) * CONFIG.width) / r.width, y: ((e.clientY - r.top) * CONFIG.height) / r.height };
+}
+function cardAt(state, p) {
+  const rects = state === 'menu' ? modeCardRects(MODE_ORDER.length) : state === 'upgrade' ? upgradeCardRects() : [];
+  return rects.findIndex((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y - 4 && p.y <= r.y + r.h);
+}
+function hoverCard(stateName) {
+  return flow.state === stateName ? cardAt(stateName, mouse) : -1;
+}
+canvas.addEventListener('mousemove', (e) => {
+  Object.assign(mouse, toCanvas(e));
+  canvas.style.cursor = cardAt(flow.state, mouse) >= 0 ? 'pointer' : 'default';
+});
+canvas.addEventListener('click', (e) => {
   if (flow.state === 'paused') flow.send('focus');
+  const i = cardAt(flow.state, toCanvas(e));
+  if (i < 0) return;
+  if (flow.state === 'menu') {
+    modeId = MODE_ORDER[i];
+    try { localStorage.setItem(MODE_KEY, modeId); } catch {}
+  } else if (flow.state === 'upgrade') {
+    applyMutation(state, pick.ids[i]);
+    pick = null;
+    flow.send('picked');
+  }
 });
 
 // Difficulty choice on the title screen (arrows or 1-3), remembered between visits.

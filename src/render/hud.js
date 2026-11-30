@@ -15,14 +15,14 @@ function chip(ctx, cx, cy, letter) {
  * next key for each one. Turns red while input is jammed.
  */
 export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
-  const x = 330;
+  const x = 290;
   const y = 616;
-  const w = 620;
+  const w = 700;
   const h = 72;
   const jammed = nowMs < state.jamUntilMs;
   pixelPanel(ctx, x, y, w, h, { fill: jammed ? '#240b14' : '#0b1324', border: jammed ? '#ff3b5c' : '#22e6ff' });
 
-  drawText(ctx, jammed ? 'WEAPON JAMMED' : 'BUFFER', x + 18, y + 12, { s: 2, color: jammed ? '#ff8097' : DIM });
+  drawText(ctx, jammed ? 'WEAPON JAMMED' : 'BUFFER', x + 18, y + 8, { s: 3, color: jammed ? '#ff8097' : DIM });
   const buf = state.buffer.toUpperCase();
   drawText(ctx, buf, x + 18, y + 36, { s: 4, color: '#39ff88', shadow: '#0a3a22' });
   const bw = textWidth(buf, 4);
@@ -33,26 +33,26 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
   });
 
   ctx.fillStyle = '#1f3355';
-  ctx.fillRect(x + 200, y + 14, 3, 44);
+  ctx.fillRect(x + 214, y + 14, 3, 44);
 
-  const label = lit.length > 0 ? `${lit.length} LOCKED. NEXT KEY PICKS` : 'TYPE ANY LETTER TO LOCK ON';
-  drawText(ctx, label, x + 218, y + 12, { s: 2, color: DIM });
+  const label = lit.length > 0 ? `${lit.length} LOCKED. NEXT KEY PICKS` : 'TYPE A LETTER TO LOCK ON';
+  drawText(ctx, label, x + 232, y + 8, { s: 3, color: DIM });
 
-  let cx = x + 218;
+  let cx = x + 232;
   for (const id of lit) {
     const k = nextKeyMap.get(id);
     if (!k) continue;
     chip(ctx, cx + 12, y + 50, k);
     const word = words.get(id);
-    drawText(ctx, word, cx + 32, y + 50, { s: 2, color: '#e8f1ff', baseline: 'middle' });
-    cx += 32 + textWidth(word, 2) + 18;
+    drawText(ctx, word, cx + 32, y + 50, { s: 3, color: '#e8f1ff', baseline: 'middle' });
+    cx += 32 + textWidth(word, 3) + 18;
   }
 }
 
 /** Top-right perimeter health bar: ten chunky cells. */
 export function drawPerimeter(ctx, state) {
   const x = CONFIG.width - 24 - 10 * 18;
-  drawText(ctx, 'PERIMETER', x, 14, { s: 2, color: DIM });
+  drawText(ctx, 'PERIMETER', x, 8, { s: 3, color: DIM });
   for (let i = 0; i < CONFIG.perimeterMax; i++) {
     const on = i < state.perimeter;
     ctx.fillStyle = '#0b0f1a';
@@ -79,13 +79,13 @@ export function drawTopBar(ctx, state) {
   ];
   let x = 24;
   for (const [label, value] of items) {
-    drawText(ctx, label, x, 14, { s: 2, color: DIM });
+    drawText(ctx, label, x, 8, { s: 3, color: DIM });
     drawText(ctx, value, x, 34, {
       s: 4,
       color: label === 'COMBO' && state.combo >= 10 ? '#ffb020' : '#e8f1ff',
       shadow: '#05070d',
     });
-    x += Math.max(112, textWidth(value.toUpperCase(), 4) + 36);
+    x += Math.max(124, textWidth(value.toUpperCase(), 4) + 36);
   }
   const bw = x - 24 - 12;
   ctx.fillStyle = '#0b0f1a';
@@ -103,8 +103,8 @@ export function drawOverdrive(ctx, state, nowMs) {
   const x = 24;
   const y = CONFIG.height - 40;
   const k = Math.min(1, state.streak / CONFIG.overdriveKeys);
-  drawText(ctx, state.overdriveReady ? 'OVERDRIVE READY' : 'OVERDRIVE', x, y - 22, {
-    s: 2,
+  drawText(ctx, state.overdriveReady ? 'OVERDRIVE READY' : 'OVERDRIVE', x, y - 26, {
+    s: 3,
     color: state.overdriveReady ? '#ffb020' : DIM,
   });
   ctx.fillStyle = '#0b0f1a';
@@ -114,5 +114,5 @@ export function drawOverdrive(ctx, state, nowMs) {
   const pulse = state.overdriveReady && Math.floor(nowMs / 200) % 2;
   ctx.fillStyle = state.overdriveReady ? (pulse ? '#ffe28a' : '#ffb020') : '#22e6ff';
   ctx.fillRect(x + 2, y + 2, Math.floor(((w - 4) * k) / 4) * 4, 12);
-  if (state.overdriveReady) drawText(ctx, 'PRESS SPACE', x + w + 14, y + 1, { s: 2, color: '#ffb020' });
+  if (state.overdriveReady) drawText(ctx, 'PRESS SPACE', x + w + 14, y - 2, { s: 3, color: '#ffb020' });
 }

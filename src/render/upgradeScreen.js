@@ -2,48 +2,63 @@ import { CONFIG } from '../config.js';
 import { MUTATIONS } from '../core/mutations.js';
 import { drawText, pixelPanel, textWidth } from './pixel.js';
 
-/** Between-wave screen: three mutation cards; the player types a card's word to pick it. */
-export function drawUpgradeScreen(ctx, pick, wave, nowMs) {
-  const W = CONFIG.width;
-  ctx.fillStyle = 'rgba(6,9,16,0.9)';
-  ctx.fillRect(0, 0, W, CONFIG.height);
-  drawText(ctx, `WAVE ${wave} CLEARED`, W / 2, 70, { s: 3, color: '#22e6ff', align: 'center' });
-  drawText(ctx, 'CHOOSE A MUTATION', W / 2, 112, { s: 6, color: '#e8f1ff', align: 'center', shadow: '#1d2740' });
-  drawText(ctx, 'TYPE THE WORD ON A CARD TO TAKE IT', W / 2, 172, { s: 2, color: '#8fa0ba', align: 'center' });
+const CW = 330;
+const GAP = 34;
+const CY = 215;
+const CH = 330;
 
-  const cw = 320;
-  const gap = 36;
-  const x0 = (W - (3 * cw + 2 * gap)) / 2;
+/** Screen rectangles of the three mutation cards (used for drawing and for mouse hits). */
+export function upgradeCardRects() {
+  const x0 = (CONFIG.width - (3 * CW + 2 * GAP)) / 2;
+  return [0, 1, 2].map((i) => ({ x: x0 + i * (CW + GAP), y: CY, w: CW, h: CH }));
+}
+
+/** Between-wave screen: three mutation cards; type a card's word (or click it) to pick it. */
+export function drawUpgradeScreen(ctx, pick, wave, nowMs, hover = -1) {
+  const W = CONFIG.width;
+  ctx.fillStyle = 'rgba(6,9,16,0.93)';
+  ctx.fillRect(0, 0, W, CONFIG.height);
+  drawText(ctx, `WAVE ${wave} CLEARED`, W / 2, 56, { s: 3, color: '#22e6ff', align: 'center' });
+  drawText(ctx, 'CHOOSE A MUTATION', W / 2, 100, { s: 6, color: '#ffffff', align: 'center', shadow: '#1d2740' });
+  drawText(ctx, 'TYPE THE WORD ON A CARD OR CLICK IT', W / 2, 166, { s: 3, color: '#b7c4da', align: 'center' });
+
+  const rects = upgradeCardRects();
   pick.ids.forEach((id, i) => {
     const m = MUTATIONS[id];
-    const x = x0 + i * (cw + gap);
-    const y = 220;
+    const { x, y, w, h } = rects[i];
     const typed = pick.buffer.length > 0 && m.typeWord.startsWith(pick.buffer);
     const faded = pick.buffer.length > 0 && !typed;
-    ctx.globalAlpha = faded ? 0.3 : 1;
-    pixelPanel(ctx, x, y, cw, 300, { fill: '#0d1424', border: typed ? '#39ff88' : '#22e6ff', u: 4 });
-    drawText(ctx, m.name, x + cw / 2, y + 30, { s: 3, color: '#e8f1ff', align: 'center' });
-    wrap(ctx, m.description, x + cw / 2, y + 90, cw - 48, 22);
-    const sc = 4;
+    const hot = !faded && (typed || hover === i);
+    pixelPanel(ctx, x, y - (hot ? 4 : 0), w, h, {
+      fill: faded ? '#080c16' : hot ? '#10213a' : '#0d1424',
+      border: faded ? '#1d2740' : typed ? '#39ff88' : hot ? '#ffb020' : '#22e6ff',
+      u: 4,
+    });
+    const top = y - (hot ? 4 : 0);
+    drawText(ctx, m.name, x + w / 2, top + 28, { s: 4, color: faded ? '#4a5878' : '#ffffff', align: 'center' });
+    wrap(m.description, x + w / 2, top + 84, w - 40, 28, faded ? '#3d4a66' : '#c9d6ea', ctx);
     const word = m.typeWord;
-    const sx = x + cw / 2 - textWidth(word, sc) / 2;
+    const sc = 5;
+    const sx = x + w / 2 - textWidth(word, sc) / 2;
     const done = typed ? pick.buffer : '';
-    drawText(ctx, done, sx, y + 230, { s: sc, color: '#39ff88' });
-    drawText(ctx, word.slice(done.length), sx + textWidth(done, sc), y + 230, { s: sc, color: '#ffb020' });
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = faded ? '#0b1120' : '#070b14';
+    ctx.fillRect(x + 16, top + h - 92, w - 32, 64);
+    drawText(ctx, done, sx, top + h - 80, { s: sc, color: '#39ff88' });
+    drawText(ctx, word.slice(done.length), sx + textWidth(done, sc), top + h - 80, { s: sc, color: faded ? '#6b5a2e' : '#ffb020' });
+    if (hover === i && !pick.buffer) drawText(ctx, 'CLICK TO TAKE', x + w / 2, top + h - 20, { s: 2, color: '#ffb020', align: 'center' });
   });
 }
 
-function wrap(ctx, text, cx, y, maxW, lh) {
+function wrap(text, cx, y, maxW, lh, color, ctx) {
   const words = text.split(' ');
   let line = '';
   for (const w of words) {
     const t = line ? `${line} ${w}` : w;
-    if (textWidth(t, 2) > maxW && line) {
-      drawText(ctx, line, cx, y, { s: 2, color: '#b7c4da', align: 'center' });
+    if (textWidth(t, 3) > maxW && line) {
+      drawText(ctx, line, cx, y, { s: 3, color, align: 'center' });
       y += lh;
       line = w;
     } else line = t;
   }
-  drawText(ctx, line, cx, y, { s: 2, color: '#b7c4da', align: 'center' });
+  drawText(ctx, line, cx, y, { s: 3, color, align: 'center' });
 }

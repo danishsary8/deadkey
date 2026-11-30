@@ -7,12 +7,21 @@ function dim(ctx, alpha) {
   ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
 }
 
+const MCW = 330;
+const MGAP = 20;
+
+/** Screen rectangles of the difficulty cards (for drawing and mouse hits). */
+export function modeCardRects(n) {
+  const x0 = (CONFIG.width - (n * MCW + (n - 1) * MGAP)) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (MCW + MGAP), y: 470, w: MCW, h: 90 }));
+}
+
 /** Title screen: big pixel logo, a marching zombie line, how-to and the difficulty picker. */
-export function drawMenu(ctx, nowMs, modes, selectedId) {
+export function drawMenu(ctx, nowMs, modes, selectedId, hover = -1) {
   dim(ctx, 0.93);
   const W = CONFIG.width;
   drawText(ctx, 'DEADKEY', W / 2, 78, { s: 14, color: '#22e6ff', align: 'center', shadow: '#0a3b4a' });
-  drawText(ctx, 'TYPE TO SURVIVE', W / 2, 190, { s: 3, color: '#ffb020', align: 'center', shadow: '#4a2e00' });
+  drawText(ctx, 'TYPE TO SURVIVE', W / 2, 202, { s: 3, color: '#ffb020', align: 'center', shadow: '#4a2e00' });
 
   // soldier facing a line of zombies, walking in place
   const frame = Math.floor(nowMs / 280) % 2;
@@ -31,20 +40,21 @@ export function drawMenu(ctx, nowMs, modes, selectedId) {
     'A WRONG KEY BREAKS YOUR COMBO AND JAMS YOUR GUN',
     '25 KEYS IN A ROW CHARGES OVERDRIVE. PRESS SPACE',
   ];
-  how.forEach((t, i) => drawText(ctx, t, W / 2, 330 + i * 28, { s: 2, color: i === 0 ? '#e8f1ff' : '#b7c4da', align: 'center' }));
+  how.forEach((t, i) => drawText(ctx, t, W / 2, 322 + i * 34, { s: 3, color: i === 0 ? '#ffffff' : '#c9d6ea', align: 'center' }));
 
-  const cw = 330;
+  const rects = modeCardRects(modes.length);
   modes.forEach((m, i) => {
-    const x = W / 2 - (modes.length * cw + (modes.length - 1) * 20) / 2 + i * (cw + 20);
+    const { x, y, w, h } = rects[i];
     const sel = m.id === selectedId;
-    pixelPanel(ctx, x, 464, cw, 90, { fill: sel ? '#0f2036' : '#0a1220', border: sel ? '#22e6ff' : '#2a3550' });
-    drawText(ctx, `${i + 1} ${m.name}`, x + cw / 2, 482, { s: 3, color: sel ? '#e8f1ff' : '#8fa0ba', align: 'center' });
-    drawText(ctx, m.blurb, x + cw / 2, 520, { s: 2, color: '#8fa0ba', align: 'center' });
-    if (sel) drawText(ctx, '>', x + 14, 485, { s: 3, color: '#ffb020' });
+    const hot = hover === i;
+    pixelPanel(ctx, x, y, w, h, { fill: sel ? '#10243e' : hot ? '#0f1a2e' : '#0a1220', border: sel ? '#22e6ff' : hot ? '#ffb020' : '#2a3550' });
+    drawText(ctx, `${i + 1} ${m.name}`, x + w / 2, y + 14, { s: 4, color: sel ? '#ffffff' : '#a9b8d0', align: 'center' });
+    drawText(ctx, m.blurb, x + w / 2, y + 58, { s: 2, color: sel ? '#c9d6ea' : '#8fa0ba', align: 'center' });
+    if (sel) drawText(ctx, '>', x + 14, y + 16, { s: 4, color: '#ffb020' });
   });
-  drawText(ctx, 'LEFT RIGHT OR 1 2 3 TO CHOOSE', W / 2, 574, { s: 2, color: '#566580', align: 'center' });
+  drawText(ctx, 'CLICK A MODE OR USE LEFT RIGHT / 1 2 3', W / 2, 580, { s: 2, color: '#8fa0ba', align: 'center' });
   const blink = Math.floor(nowMs / 500) % 2;
-  drawText(ctx, 'PRESS ENTER TO START', W / 2, 622, {
+  drawText(ctx, 'PRESS ENTER TO START', W / 2, 630, {
     s: 4,
     color: blink ? '#ffb020' : '#ffd37a',
     align: 'center',
