@@ -3,8 +3,7 @@ import { attachInput } from './game/input.js';
 import { applyKey, createState } from './game/state.js';
 import { stepZombies } from './game/movement.js';
 import { separate } from './game/separation.js';
-import { createWaveDirector } from './game/waves.js';
-import { pickPlaceholderWord } from './game/placeholderWords.js';
+import { createWaveDirector, createWavePicker } from './game/waves.js';
 import { createRng } from './core/rng.js';
 import { drawFrame } from './render/renderer.js';
 import { CONFIG } from './config.js';
@@ -16,7 +15,7 @@ const RESTART_AFTER_MS = 2000;
 
 const rng = createRng(Date.now());
 let state = createState();
-let director = createWaveDirector({ rng, pickWord: pickPlaceholderWord });
+let director = createWaveDirector({ rng, makePicker: createWavePicker });
 let overAt = 0;
 
 attachInput(window, (key) => {
@@ -29,7 +28,7 @@ startLoop({
       if (!overAt) overAt = performance.now();
       if (performance.now() - overAt > RESTART_AFTER_MS) {
         state = createState();
-        director = createWaveDirector({ rng, pickWord: pickPlaceholderWord });
+        director = createWaveDirector({ rng, makePicker: createWavePicker });
         overAt = 0;
       }
       return;

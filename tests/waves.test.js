@@ -91,3 +91,18 @@ test('placeholder words respect the no-prefix rule against live words', () => {
     assert.ok(live.every((o) => o !== w && !o.startsWith(w) && !w.startsWith(o)));
   }
 });
+
+import { createWavePicker } from '../src/game/waves.js';
+
+test('wave picker hands out generated words per type, all prefix-free', () => {
+  for (let w = 1; w <= 12; w++) {
+    const spec = waveSpec(w);
+    const pick = createWavePicker(createRng(w), spec, w);
+    const words = [];
+    for (const [type, n] of Object.entries(spec.mix)) for (let i = 0; i < n; i++) words.push(pick(null, type, []));
+    assert.equal(words.length, spec.count);
+    assert.ok(words.every((x) => typeof x === 'string'));
+    for (let i = 0; i < words.length; i++)
+      for (let j = i + 1; j < words.length; j++) assert.ok(!words[i].startsWith(words[j]) && !words[j].startsWith(words[i]));
+  }
+});

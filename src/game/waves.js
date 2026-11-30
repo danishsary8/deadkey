@@ -1,5 +1,7 @@
 import { CONFIG } from '../config.js';
 import { spawnPosition } from './spawner.js';
+import { ENEMY_TYPES } from './enemies.js';
+import { generateWave } from '../core/wordGenerator.js';
 
 export const BREATHING_MS = 3000;
 
@@ -65,11 +67,12 @@ export function isWaveClear(runner, state) {
  * BREATHING_MS, then start the next. update() returns { event } where event is
  * 'waveClear' or 'waveStart' on the tick it happens.
  */
-export function createWaveDirector({ rng, pickWord }) {
+export function createWaveDirector({ rng, pickWord, makePicker }) {
+  const pickerFor = (spec, wave) => (makePicker ? makePicker(rng, spec, wave) : pickWord);
   const d = {
     wave: 1,
     phase: 'spawning',
-    runner: createWaveRunner(waveSpec(1), rng, pickWord),
+    runner: createWaveRunner(waveSpec(1), rng, pickerFor(waveSpec(1), 1)),
     restMs: 0,
     update(dtMs, state) {
       if (d.phase === 'spawning') {
@@ -85,11 +88,36 @@ export function createWaveDirector({ rng, pickWord }) {
       if (d.restMs >= BREATHING_MS) {
         d.wave += 1;
         d.phase = 'spawning';
-        d.runner = createWaveRunner(waveSpec(d.wave), rng, pickWord);
+        d.runner = createWaveRunner(waveSpec(d.wave), rng, pickerFor(waveSpec(d.wave), d.wave));
         return { event: 'waveStart' };
       }
       return {};
     },
   };
   return d;
+}
+
+/** Word difficulty tier by wave number. */
+export function tierForWave(wave) {
+  return wave < 4 ? 'easy' : wave < 9 ? 'medium' : 'hard';
+}
+
+/**
+ * Plans every word of a wave up front with the prefix-family generator and
+ * returns a pickWord(rng, type, liveWords) that hands them out by enemy type.
+ */
+export function createWavePicker(rng, spec, wave, opts = {}) {
+  const slots = [];
+  for (const [type, n] of Object.entries(spec.mix))
+    for (let i = 0; i < n; i++) slots.push({ type, wordLen: ENEMY_TYPES[type].wordLen });
+  const words = generateWave(rng, {
+    slots,
+    familyShare: 0.5,
+    tier: tierForWave(wave),
+    onScreen: opts.onScreen ?? [],
+    weakKeys: opts.weakKeys ?? [],
+  });
+  const queues = {};
+  slots.forEach((s, i) => (queues[s.type] ??= []).push(words[i]));
+  return (_rng, type) => queues[type].shift() ?? null;
 }
