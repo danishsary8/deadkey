@@ -51,3 +51,7 @@ Claude (this work), Codex, Gemini (AI Studio, Antigravity), Replit, others. Sugg
 
 - 2026-11-30: brainstormed, designed, mocked up the three screens, wrote the plan and these handoff files. Original chat was on a free-trial account that ends Dec 3, 2026.
 - 2026-11-30: built Tasks 1 to 6 (branch `build`), published a playable prototype for the Task 6 gate.
+
+
+## Progress update
+Tasks 1-11 complete (Stages 1-5), 62 tests passing. Next: Task 12 (mutations, Stage 6). Ledger: .superpowers/sdd/2026-11-30-deadkey/progress.md (git-ignored; git log is the record).
