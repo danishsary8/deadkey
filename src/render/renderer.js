@@ -17,11 +17,11 @@ function badgeWidth(ctx, word, nextLetter) {
   return ctx.measureText(word).width + 24 + (nextLetter ? 30 : 0);
 }
 
-function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter) {
-  const w = badgeWidth(ctx, word, nextLetter);
+function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
+  const w = badgeWidth(ctx, word, nextLetter) + (gold ? 30 : 0);
   const h = BADGE_H;
   ctx.fillStyle = 'rgba(10,14,23,0.94)';
-  ctx.strokeStyle = isLit ? '#22e6ff' : '#3a4a6b';
+  ctx.strokeStyle = gold ? '#ffc933' : isLit ? '#22e6ff' : '#3a4a6b';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - h / 2, w, h, 15);
@@ -36,6 +36,12 @@ function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter) {
   ctx.fillText(typed, startX, y + 1);
   ctx.fillStyle = isLit ? UNTYPED : '#b7c4da';
   ctx.fillText(rest, startX + ctx.measureText(typed).width, y + 1);
+  if (gold) {
+    ctx.fillStyle = '#ffc933';
+    ctx.font = `700 12px ${MONO}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('2x', x - w / 2 + w - (nextLetter ? 52 : 22), y + 1);
+  }
   if (nextLetter) chip(ctx, x + w / 2 - 20, y, nextLetter);
 }
 
@@ -101,14 +107,14 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
     id: z.id,
     x: z.x,
     y: z.y - (SIZE[z.type] ?? 20) - 26,
-    w: badgeWidth(ctx, z.word, nextMap.get(z.id)),
+    w: badgeWidth(ctx, z.word, nextMap.get(z.id)) + (z.gold ? 30 : 0),
     h: BADGE_H,
   }));
   const spots = layoutBadges(items);
   for (const z of state.zombies) {
     const p = spots.get(z.id);
     const isLit = litSet.has(z.id);
-    drawBadge(ctx, p.x, p.y, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id));
+    drawBadge(ctx, p.x, p.y, z.word, isLit ? state.buffer.length : 0, isLit, nextMap.get(z.id), !!z.gold);
   }
 
   drawPerimeter(ctx, state);

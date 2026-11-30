@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { normalizeKey, nextKeys, resolveKey, revalidateBuffer } from '../core/matcher.js';
 import { wordScore } from '../core/scoring.js';
+import { pressure, rollingWpm } from '../core/difficulty.js';
 import { recordKey } from '../core/training.js';
 import { hasMutation } from '../core/mutations.js';
 import { ENEMY_TYPES, explodeBomber } from './enemies.js';
@@ -23,6 +24,9 @@ export function createState() {
     wave: 1,
     mutations: [],
     profile: null,
+    weakKeys: [],
+    recentWords: [],
+    wordStartMs: null,
     lastKeyAtMs: null,
     jamGuardReady: false,
   };
@@ -68,6 +72,7 @@ export function applyKey(state, key, nowMs) {
     }
   }
   state.lastKeyAtMs = nowMs;
+  if (state.buffer === '' && r.kind !== 'typo') state.wordStartMs = nowMs;
 
   if (r.kind === 'advance') {
     state.stats.correct += 1;
@@ -86,8 +91,12 @@ export function applyKey(state, key, nowMs) {
     state.buffer = '';
     state.combo += 1;
     const dead = state.zombies.find((z) => z.id === r.id);
+    const startMs = state.wordStartMs ?? nowMs;
     const longShot = hasMutation(state, 'longShot') && dead.word.length >= 8 ? 3 : 1;
     state.score += longShot * wordScore({ length: dead.word.length, combo: state.combo, gold: !!dead.gold, pressure: state.pressure });
+    state.recentWords.push({ chars: dead.word.length, ms: Math.max(1, nowMs - startMs) });
+    if (state.recentWords.length > 20) state.recentWords.shift();
+    state.pressure = pressure(rollingWpm(state.recentWords), state.wave);
     if (hasMutation(state, 'chainArc')) {
       let best = null;
       for (const o of state.zombies) {

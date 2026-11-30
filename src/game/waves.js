@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { spawnPosition } from './spawner.js';
 import { ENEMY_TYPES } from './enemies.js';
+import { isGold } from '../core/difficulty.js';
 import { generateWave } from '../core/wordGenerator.js';
 
 export const BREATHING_MS = 3000;
@@ -50,7 +51,7 @@ export function createWaveRunner(spec, rng, pickWord) {
       const word = pickWord(rng, type, state.zombies.map((z) => z.word));
       if (word === null) return;
       const p = spawnPosition(rng, CONFIG.turret, CONFIG.spawnRadius);
-      state.zombies.push({ id: state.nextId++, word, x: p.x, y: p.y, vx: 0, vy: 0, type, knockback: 0 });
+      state.zombies.push({ id: state.nextId++, word, x: p.x, y: p.y, vx: 0, vy: 0, type, knockback: 0, gold: isGold(word, state.weakKeys ?? []) });
       runner.spawned += 1;
       acc = 0;
     },
@@ -77,7 +78,7 @@ export function createWaveDirector({ rng, pickWord, makePicker }) {
     restMs: 0,
     update(dtMs, state) {
       if (d.phase === 'spawning') {
-        d.runner.tick(dtMs, state);
+        d.runner.tick(dtMs * Math.sqrt(state.pressure ?? 1), state);
         if (isWaveClear(d.runner, state)) {
           d.phase = 'breathing';
           d.restMs = 0;

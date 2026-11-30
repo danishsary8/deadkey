@@ -30,6 +30,7 @@ const makePicker = (r, spec, wave) =>
 function newRun() {
   const st = createState();
   st.profile = profile;
+  st.weakKeys = weakKeys(profile);
   return st;
 }
 let state = newRun();
@@ -72,7 +73,10 @@ startLoop({
       const offers = offerMutations(rng, state.mutations);
       if (offers.length) pick = createPick(offers);
     }
-    if (ev === 'waveStart') onWaveStart(state);
+    if (ev === 'waveStart') {
+      onWaveStart(state);
+      state.weakKeys = weakKeys(profile);
+    }
     applyMagnet(state, dt);
     state.wave = director.wave;
     state.waveProgress = director.phase === 'breathing' ? 1 : (director.runner.spawned - state.zombies.length) / Math.max(1, director.runner.total);
