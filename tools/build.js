@@ -1,4 +1,4 @@
-// Copies only the files the live site needs into dist/ (Netlify publishes dist/).
+// Copies only the files the live site needs into dist/ (Cloudflare Pages or Netlify publishes dist/).
 // Keeps tests, tools, docs and node_modules off the public site. Usage: node tools/build.js [outDir]
 import { cpSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';

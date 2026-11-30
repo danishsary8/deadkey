@@ -1,4 +1,4 @@
-// Talks to the online leaderboard (a Netlify Function at /api/scores). Works only on the live site;
+// Talks to the online leaderboard (/api/scores: a Cloudflare Pages Function, or the Netlify one). Works only on the live site;
 // anywhere else the calls fail quietly and the game says the leaderboard is offline.
 const API = '/api/scores';
 
