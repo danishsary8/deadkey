@@ -44,6 +44,7 @@ Claude (this work), Codex, Gemini (AI Studio, Antigravity), Replit, others. Sugg
 - Knockback is pending outward displacement in px, spent with an ease-out and snapped to 0 under 0.5 px.
 - Plan's movement test distance changed from 200 px to 400 px (200 px is already inside the 290 px breach line).
 - Typed keys during a jam are dropped and not counted in accuracy.
+- USER CHANGE after play-test: a typo keeps the typed progress (flashes the wrong letter red, resets combo, 0.25 s jam). It no longer clears the buffer.
 - Browser check is not possible from the build sandbox; the user plays the published prototype at the gate.
 
 ## Session log

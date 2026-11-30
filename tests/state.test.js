@@ -36,17 +36,30 @@ test('kill: completing a word removes only that zombie and clears the buffer', (
   assert.equal(s.stats.correct, 4);
 });
 
-test('typo: resets combo, clears buffer and jams input for 250 ms', () => {
+test('typo: resets combo, keeps the typed progress, flashes the wrong key and jams 250 ms', () => {
   const s = stateWith(['TRAIN', 'TRAP', 'TRASH', 'BRAIN']);
   s.combo = 5;
   for (const k of ['T', 'R', 'A']) applyKey(s, k, NOW);
   const r = applyKey(s, 'B', NOW);
   assert.equal(r.kind, 'typo');
   assert.equal(s.combo, 0);
-  assert.equal(s.buffer, '');
+  assert.equal(s.buffer, 'TRA');
+  assert.deepEqual(s.lastTypo, { key: 'B', atMs: NOW });
   assert.equal(s.jamUntilMs, NOW + 250);
   assert.equal(s.stats.total, 4);
   assert.equal(s.stats.correct, 3);
+});
+
+test('typo mid-word: D E wrong-D then A D still finishes DEAD', () => {
+  const s = stateWith(['DEAD', 'BRAIN']);
+  applyKey(s, 'D', NOW);
+  applyKey(s, 'E', NOW);
+  assert.equal(applyKey(s, 'D', NOW).kind, 'typo');
+  assert.equal(s.buffer, 'DE');
+  applyKey(s, 'A', NOW + 300);
+  const r = applyKey(s, 'D', NOW + 300);
+  assert.equal(r.kind, 'kill');
+  assert.equal(r.killedId, 1);
 });
 
 test('jam: keys during the jam are dropped and not counted; later keys work', () => {

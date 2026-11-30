@@ -45,7 +45,7 @@ Typing narrows the set of live targets. It never commits you to one zombie.
 - Buffer: the letters typed since the last kill or clear. Every zombie whose word starts with the buffer is lit and takes a laser hit per keystroke.
 - Example: zombies read TRAIN, TRAP, TRASH, BRAIN. Typing T, R, A lights the first three. The next key decides the fork: I keeps TRAIN, P keeps TRAP, S keeps TRASH.
 - Kill: completing a word kills only that zombie and clears the buffer. The others lit along the way were knocked back, which buys time but gives no free kills.
-- Typo (weapon jam): a key that matches no lit zombie's next letter resets the combo, clears the buffer and jams input for 0.25 seconds with a metallic click.
+- Typo (weapon jam): a key that matches no lit zombie's next letter resets the combo, flashes the wrong letter red and jams input for 0.25 seconds with a metallic click. The typed progress is kept: the player just retypes the right letter (changed 2026-11-30 after the user's play-test: D E wrong-D, then A D still finishes DEAD).
 - Escape: Backspace or Esc clears the buffer with no penalty.
 - Bomber: completing a Bomber's word explodes it and instantly kills every zombie in the radius.
 - Perimeter: a zombie that crosses the breach line damages the perimeter and dies. Perimeter at zero ends the run.

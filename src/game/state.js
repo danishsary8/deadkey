@@ -7,6 +7,7 @@ export function createState() {
     zombies: [],
     buffer: '',
     jamUntilMs: 0,
+    lastTypo: null,
     combo: 0,
     stats: { correct: 0, total: 0 },
     perimeter: CONFIG.perimeterMax,
@@ -62,8 +63,9 @@ export function applyKey(state, key, nowMs) {
     return { kind: 'kill', killedId: r.id };
   }
 
+  // A wrong key never throws away typed progress: the player just retypes the right letter.
   state.combo = 0;
-  state.buffer = '';
+  state.lastTypo = { key: normalizeKey(key), atMs: nowMs };
   state.jamUntilMs = nowMs + CONFIG.jamMs;
   return { kind: 'typo' };
 }

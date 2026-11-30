@@ -39,8 +39,9 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
   ctx.fillStyle = '#39ff88';
   ctx.fillText(state.buffer, x + 18, y + 56);
   const bw = ctx.measureText(state.buffer).width;
-  ctx.fillStyle = '#e8f1ff';
-  ctx.fillText('_', x + 18 + bw, y + 56);
+  const flash = state.lastTypo && nowMs - state.lastTypo.atMs < 500;
+  ctx.fillStyle = flash ? '#ff3b5c' : '#e8f1ff';
+  ctx.fillText(flash ? state.lastTypo.key : '_', x + 18 + bw, y + 56);
 
   ctx.fillStyle = '#1f3355';
   ctx.fillRect(x + 190, y + 14, 1, 44);
