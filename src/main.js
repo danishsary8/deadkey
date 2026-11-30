@@ -5,6 +5,7 @@ import { stepZombies } from './game/movement.js';
 import { separate } from './game/separation.js';
 import { createWaveDirector, createWavePicker } from './game/waves.js';
 import { createFlow, tickRun } from './game/flow.js';
+import { MODES, MODE_ORDER } from './core/modes.js';
 import { drawMenu, drawPause } from './render/overlays.js';
 import { createRng } from './core/rng.js';
 import { drawFrame } from './render/renderer.js';
@@ -33,9 +34,18 @@ const storage = (() => {
 })();
 const profile = loadProfile(storage);
 const makePicker = (r, spec, wave) =>
-  createWavePicker(r, spec, wave, { weakKeys: weakKeys(profile), onScreen: state.zombies.map((z) => z.word) });
+  createWavePicker(r, spec, wave, { mode: state.mode, weakKeys: weakKeys(profile), onScreen: state.zombies.map((z) => z.word) });
+const MODE_KEY = 'deadkey.mode.v1';
+let modeId = (() => {
+  try {
+    const m = storage.getItem(MODE_KEY);
+    return MODES[m] ? m : 'normal';
+  } catch {
+    return 'normal';
+  }
+})();
 function newRun() {
-  const st = createState();
+  const st = createState(modeId);
   st.profile = profile;
   st.weakKeys = weakKeys(profile);
   st.before = deserializeProfile(serializeProfile(profile));
@@ -63,7 +73,11 @@ const flow = createFlow();
 
 attachInput(window, (key) => {
   if (flow.state === 'menu') {
-    if (key === 'Enter') flow.send('start');
+    if (key === 'Enter') {
+      state = newRun();
+      director = createWaveDirector({ rng, makePicker });
+      flow.send('start');
+    }
     return;
   }
   if (flow.state === 'paused') {
@@ -166,7 +180,7 @@ startLoop({
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(`F2  SOUND ${audio.muted ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 14);
-    if (flow.state === 'menu') drawMenu(ctx, performance.now());
+    if (flow.state === 'menu') drawMenu(ctx, performance.now(), MODE_ORDER.map((id) => MODES[id]), modeId);
     if (flow.state === 'paused') drawPause(ctx);
     if (flow.state === 'upgrade') drawUpgradeScreen(ctx, pick, state.wave, performance.now());
     if (flow.state === 'report') drawReportScreen(ctx, report);
@@ -188,4 +202,22 @@ document.addEventListener('visibilitychange', () => {
 });
 canvas.addEventListener('click', () => {
   if (flow.state === 'paused') flow.send('focus');
+});
+
+// Difficulty choice on the title screen (arrows or 1-3), remembered between visits.
+window.addEventListener('keydown', (e) => {
+  if (flow.state !== 'menu') return;
+  const i = MODE_ORDER.indexOf(modeId);
+  let next = modeId;
+  if (e.key === 'ArrowLeft') next = MODE_ORDER[Math.max(0, i - 1)];
+  else if (e.key === 'ArrowRight') next = MODE_ORDER[Math.min(MODE_ORDER.length - 1, i + 1)];
+  else if (['1', '2', '3'].includes(e.key)) next = MODE_ORDER[Number(e.key) - 1];
+  if (next !== modeId) {
+    modeId = next;
+    try {
+      storage.setItem(MODE_KEY, modeId);
+    } catch {
+      // not saved
+    }
+  }
 });

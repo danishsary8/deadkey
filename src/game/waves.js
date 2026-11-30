@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { spawnPosition } from './spawner.js';
 import { ENEMY_TYPES } from './enemies.js';
 import { isGold } from '../core/difficulty.js';
+import { capTier } from '../core/modes.js';
 import { generateWave } from '../core/wordGenerator.js';
 
 export const BREATHING_MS = 3000;
@@ -78,7 +79,7 @@ export function createWaveDirector({ rng, pickWord, makePicker, startWave = 1 })
     restMs: 0,
     update(dtMs, state) {
       if (d.phase === 'spawning') {
-        d.runner.tick(dtMs * Math.sqrt(state.pressure ?? 1), state);
+        d.runner.tick((dtMs * Math.sqrt(state.pressure ?? 1)) / (state.mode?.spawn ?? 1), state);
         if (isWaveClear(d.runner, state)) {
           d.phase = 'breathing';
           d.restMs = 0;
@@ -111,11 +112,11 @@ export function tierForWave(wave) {
 export function createWavePicker(rng, spec, wave, opts = {}) {
   const slots = [];
   for (const [type, n] of Object.entries(spec.mix))
-    for (let i = 0; i < n; i++) slots.push({ type, wordLen: ENEMY_TYPES[type].wordLen });
+    for (let i = 0; i < n; i++) slots.push({ type, wordLen: (type === 'brute' && opts.mode?.bruteLen) || ENEMY_TYPES[type].wordLen });
   const words = generateWave(rng, {
     slots,
-    familyShare: 0.5,
-    tier: tierForWave(wave),
+    familyShare: opts.mode?.family ?? 0.5,
+    tier: capTier(tierForWave(wave), opts.mode?.maxTier ?? 'hard'),
     onScreen: opts.onScreen ?? [],
     weakKeys: opts.weakKeys ?? [],
   });

@@ -4,12 +4,14 @@ import { wordScore } from '../core/scoring.js';
 import { pressure, rollingWpm } from '../core/difficulty.js';
 import { createProfile, recordKey } from '../core/training.js';
 import { hasMutation } from '../core/mutations.js';
+import { MODES } from '../core/modes.js';
 import { ENEMY_TYPES, explodeBomber } from './enemies.js';
 import { fireOverdrive } from './overdrive.js';
 
 /** Creates a fresh game state. Zombies are { id, word, x, y, vx, vy, type, knockback }. */
-export function createState() {
+export function createState(modeId = 'normal') {
   return {
+    mode: MODES[modeId] ?? MODES.normal,
     zombies: [],
     buffer: '',
     jamUntilMs: 0,
@@ -146,6 +148,6 @@ export function applyKey(state, key, nowMs) {
   state.streak = 0;
   state.lastTypo = { key: normalizeKey(key), atMs: nowMs };
   if (state.jamGuardReady) state.jamGuardReady = false;
-  else state.jamUntilMs = nowMs + CONFIG.jamMs;
+  else state.jamUntilMs = nowMs + (state.mode.jamMs ?? CONFIG.jamMs);
   return { kind: 'typo' };
 }

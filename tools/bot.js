@@ -12,15 +12,15 @@ const DT = 1 / 60;
 const MAX_SIM_SEC = 400;
 
 /** Plays wave `wave` with a perfect typist at `wpm`. Returns whether the perimeter held and what is left. */
-export function runBot({ wpm, wave, seed }) {
+export function runBot({ wpm, wave, seed, mode = 'normal' }) {
   const rng = createRng(seed);
-  const state = createState();
+  const state = createState(mode);
   state.wave = wave;
   state.pressure = pressure(wpm, wave);
   const director = createWaveDirector({
     rng,
     startWave: wave,
-    makePicker: (r, spec, w) => createWavePicker(r, spec, w, { onScreen: state.zombies.map((z) => z.word) }),
+    makePicker: (r, spec, w) => createWavePicker(r, spec, w, { onScreen: state.zombies.map((z) => z.word), mode: state.mode }),
   });
   const keyEveryMs = 60000 / (wpm * 5);
   let nowMs = 0;
