@@ -99,10 +99,11 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
     ctx.beginPath();
     ctx.moveTo(tx + 26, soldierY);
     ctx.lineTo(z.x, z.y);
-    ctx.strokeStyle = 'rgba(34,230,255,0.25)';
+    ctx.strokeStyle = THEME.laser;
+    ctx.globalAlpha = 0.25;
     ctx.lineWidth = 9;
     ctx.stroke();
-    ctx.strokeStyle = '#7df3ff';
+    ctx.globalAlpha = 1;
     ctx.lineWidth = 2.5;
     ctx.stroke();
   }
@@ -115,7 +116,7 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   ctx.arc(tx, soldierY, 44, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  sprites.draw(ctx, 'player', { x: tx, y: soldierY, facing: 0, frame: 0, lit: false, gold: false });
+  sprites.draw(ctx, 'player', { x: tx, y: soldierY, facing: 0, frame: 0, lit: false, gold: false, colors: THEME.soldier });
 
   for (const z of state.zombies) {
     const isLit = litSet.has(z.id);

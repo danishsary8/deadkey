@@ -79,3 +79,22 @@ test('menu, lesson map, intro and result screens draw for every lesson without t
     drawLessonResult(fakeCtx(), l, { completed: false, accuracy: 50, wpm: 5, kills: 2 }, 0, false, false);
   }
 });
+
+test('armory, progress and report screens draw for empty and full data', async () => {
+  const { drawArmory } = await import('../src/render/armoryScreen.js');
+  const { drawProgress } = await import('../src/render/progressScreen.js');
+  const { drawReportScreen } = await import('../src/render/reportScreen.js');
+  const { createHistory, recordRun } = await import('../src/core/history.js');
+  const { createDaily } = await import('../src/core/daily.js');
+  const { createCosmetics } = await import('../src/core/unlocks.js');
+  const { createCodeSprites } = await import('../src/render/characters.js');
+  const sprites = createCodeSprites();
+  const none = { stars: 0, bestWave: 0, bossKills: 0, words: 0, dailyStreak: 0 };
+  drawArmory(fakeCtx(), { cosmetics: createCosmetics(), stats: none, selected: 3, sprites });
+  const h = createHistory();
+  drawProgress(fakeCtx(), { history: h, weak: [], daily: createDaily() });
+  for (let i = 0; i < 12; i++) recordRun(h, { date: '2026-11-30', kind: i % 2 ? 'daily' : 'survive', mode: 'Normal', wpm: 20 + i, accuracy: 90 + (i % 5), wave: 3, score: 100, words: 10, bossKills: 0, timeMs: 60000 });
+  drawProgress(fakeCtx(), { history: h, weak: ['Q', 'Z'], daily: createDaily(), mouse: { x: 300, y: 300 } });
+  const report = { stats: { wave: 5, score: 10, avgWpm: 30, peakWpm: 40, accuracy: 95, bestCombo: 3 }, keyStates: {}, deltas: [], won: true, modeName: 'Daily challenge', dailyStreak: 2, unlocked: ['Ranger soldier'] };
+  drawReportScreen(fakeCtx(), report);
+});

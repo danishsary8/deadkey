@@ -199,3 +199,22 @@ export function localizeLessons() {
     l.tip = o.tip.replace(/\b[A-Z]\b/g, (c) => layoutLetter(c));
   });
 }
+
+/** A one-off practice lesson built from the player's weakest keys (no stars, not part of the course). */
+export function practiceLesson(weak) {
+  const keys = weak.length ? weak : ['E', 'T', 'A', 'O'];
+  return {
+    id: 'P',
+    practice: true,
+    title: 'Practice: your weak keys',
+    focus: keys.join(''),
+    allowed: null,
+    wordLen: [4, 7],
+    count: 12,
+    speed: 0.7,
+    spawnMs: 2200,
+    fork: false,
+    target: 25,
+    tip: `Every word has one of your slowest keys: ${keys.join(' ')}. Go slow and accurate.`,
+  };
+}

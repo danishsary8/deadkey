@@ -7,6 +7,8 @@ import { createFlow } from '../src/game/flow.js';
 const SCREENS = {
   menu: { muted: false, shake: true },
   settings: {},
+  armory: {},
+  progress: {},
   modes: { modeName: 'Normal' },
   lessons: { lessonNumber: 3, lessonOpen: true },
   howto: { page: 0, pages: 2 },
@@ -37,7 +39,7 @@ test('every screen except the upgrade cards has buttons, inside the canvas, neve
 });
 
 test('every sub-screen has a way back or out', () => {
-  const out = { settings: 'back', modes: 'back', lessons: 'back', howto: 'back', intro: 'back', lessonResult: 'lessons', paused: 'quit', report: 'menu', playing: 'pause' };
+  const out = { armory: 'back', progress: 'back', settings: 'back', modes: 'back', lessons: 'back', howto: 'back', intro: 'back', lessonResult: 'lessons', paused: 'quit', report: 'menu', playing: 'pause' };
   for (const [name, id] of Object.entries(out)) assert.ok(buttonsFor(name, SCREENS[name]).some((b) => b.id === id), `${name} has ${id}`);
 });
 

@@ -64,9 +64,9 @@ test('flow: menu <-> howto, and howto can hand off to the lesson map or a lesson
   assert.equal(f.state, 'intro');
 });
 
-test('menu has three rows that do not overlap; how-to pages draw', () => {
+test('menu has four rows that do not overlap; how-to pages draw', () => {
   const r = menuRects();
-  assert.equal(r.length, 3);
+  assert.equal(r.length, 4);
   for (let i = 1; i < r.length; i++) assert.ok(r[i].y >= r[i - 1].y + r[i - 1].h);
   const ctx = new Proxy({ calls: [] }, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' ? (...a) => { t.calls.push(k); return { width: 10 }; } : undefined), set: (t, k, v) => ((t[k] = v), true) });
   drawMenu(ctx, 0, { index: 2, modeName: 'Normal', stars: 0, hover: -1 });

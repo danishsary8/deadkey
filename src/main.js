@@ -34,6 +34,13 @@ import { applyTheme } from './render/theme.js';
 import { drawSettings, settingsRects } from './render/settingsScreen.js';
 import { comboTier } from './core/scoring.js';
 import { createCodeSprites } from './render/characters.js';
+import { loadHistory, saveHistory, recordRun, bestWaveEver } from './core/history.js';
+import { DAILY_WAVES, dateKey, dailySeed, loadDaily, saveDaily, recordDaily, playedToday } from './core/daily.js';
+import { UNLOCKS, isItemUnlocked, itemOf, equip, loadCosmetics, saveCosmetics } from './core/unlocks.js';
+import { applyCosmetics } from './render/theme.js';
+import { drawArmory, armoryRects } from './render/armoryScreen.js';
+import { drawProgress } from './render/progressScreen.js';
+import { practiceLesson } from './core/lessons.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -43,7 +50,7 @@ const READY_MS = 1800; // 3-2-1 before zombies move, so nobody is caught cold
 const RESUME_MS = 1200;
 const REPORT_LOCK_MS = 800; // ignore keys right after game over so fast typing can't skip the report
 
-const rng = createRng(Date.now());
+let rng = createRng(Date.now()); // replaced by a fixed seed for the daily challenge
 const storage = (() => {
   try {
     return window.localStorage;
@@ -71,8 +78,8 @@ let modeId = (() => {
     return 'normal';
   }
 })();
-function newRun() {
-  const st = createState(modeId);
+function newRun(mode = modeId) {
+  const st = createState(mode);
   st.profile = profile;
   st.weakKeys = weakKeys(profile);
   st.before = deserializeProfile(serializeProfile(profile));
@@ -90,7 +97,10 @@ const audio = createAudio();
 const KILL_COLOR = { walker: '#3ddc84', runner: '#ff3b5c', brute: '#8fa0ba', bomber: '#ff9f1a', boss: '#ff3b5c' };
 let bannerUntil = 0; // real-time ms while the BOSS WAVE banner shows
 
+let runKind = 'survive'; // 'survive' or 'daily'
 function freshSurvival() {
+  runKind = 'survive';
+  rng = createRng(Date.now());
   state = newRun();
   state.readyMs = READY_MS;
   pick = null;
@@ -102,8 +112,27 @@ function freshSurvival() {
 function bossBannerAtStart() {
   if (isBossWave(state.wave)) bannerUntil = performance.now() + READY_MS + 2600;
 }
+// Daily challenge: Normal rules, a seed from today's date, 5 waves ending with a boss.
+function freshDaily() {
+  runKind = 'daily';
+  const key = dateKey();
+  rng = createRng(dailySeed(key));
+  state = newRun('normal');
+  state.daily = key;
+  state.readyMs = READY_MS;
+  pick = null;
+  report = null;
+  overAt = 0;
+  particles = [];
+  director = createWaveDirector({ rng, makePicker, startWave: 1 });
+}
+function startDaily() {
+  freshDaily();
+  flow.send('start');
+}
 function restart() {
-  freshSurvival();
+  if (runKind === 'daily') freshDaily();
+  else freshSurvival();
   flow.send('again');
 }
 let pick = null;
@@ -180,13 +209,20 @@ function openLessons() {
   lessonSel = nextLessonIndex(progress);
   flow.send('learn');
 }
+let practice = null; // a weak-key practice lesson, when one is being played
+const currentLesson = () => practice ?? LESSONS[lessonIndex];
+function openPractice() {
+  practice = practiceLesson(weakKeys(profile));
+  flow.send('practice');
+}
 function openLesson(i) {
   if (!isUnlocked(progress, i)) return;
+  practice = null;
   lessonIndex = i;
   flow.send('open');
 }
 function freshLesson() {
-  const lesson = LESSONS[lessonIndex];
+  const lesson = currentLesson();
   state = applyLesson(newRun(), lesson);
   state.readyMs = READY_MS;
   lessonRun = createLessonRun(lesson, rng);
@@ -209,11 +245,13 @@ function resumeGame() {
 }
 function restartRun() {
   if (state.lesson) freshLesson();
+  else if (runKind === 'daily') freshDaily();
   else freshSurvival();
   flow.send('focus');
 }
 function quitRun() {
-  if (state.lesson) {
+  if (state.lesson?.practice) flow.send('toProgress');
+  else if (state.lesson) {
     lessonSel = lessonIndex;
     flow.send('toLessons');
   } else flow.send('quit');
@@ -235,6 +273,38 @@ function updateSetting(id, dir = 1) {
   applySettings();
 }
 applySettings();
+// History, daily results and unlocks, all saved in the browser.
+const history = loadHistory(storage);
+const daily = loadDaily(storage);
+const cosmetics = loadCosmetics(storage);
+let armorySel = 0;
+function unlockStats() {
+  const modeBest = Math.max(0, ...Object.values(bests).map((b) => b.wave));
+  return { stars: totalStars(progress), bestWave: Math.max(bestWaveEver(history), modeBest), bossKills: history.totals.bossKills, words: history.totals.words, dailyStreak: daily.streak };
+}
+function applyEquipped() {
+  const soldier = itemOf(cosmetics.soldier);
+  applyCosmetics(itemOf(cosmetics.laser).colors[0], soldier.id === 'soldier-blue' ? null : soldier.colors);
+}
+applyEquipped();
+/** Saves the finished run to history and returns the names of anything it unlocked. */
+function logRun(kind, acc) {
+  const before = new Set(UNLOCKS.filter((u) => isItemUnlocked(u, unlockStats())).map((u) => u.id));
+  recordRun(history, {
+    date: dateKey(),
+    kind,
+    mode: state.mode.name,
+    wpm: Math.round(wpm(state.stats.correct, state.runMs)),
+    accuracy: acc ?? accuracy(state.stats.correct, state.stats.total),
+    wave: state.wave,
+    score: state.score,
+    words: state.kills,
+    bossKills: state.bossKills,
+    timeMs: Math.round(state.runMs),
+  });
+  saveHistory(storage, history);
+  return UNLOCKS.filter((u) => !before.has(u.id) && isItemUnlocked(u, unlockStats())).map((u) => `${u.name} ${u.kind}`);
+}
 function toggleSound() {
   updateSetting('sound');
 }
@@ -263,12 +333,21 @@ function screenInfo() {
     lessonOpen: isUnlocked(progress, lessonSel),
     page: howtoPage,
     pages: HOWTO_PAGES.length,
-    hasNext: !!lessonOutcome && lessonOutcome.result.completed && lessonIndex < LESSONS.length - 1,
+    hasNext: !practice && !!lessonOutcome && lessonOutcome.result.completed && lessonIndex < LESSONS.length - 1,
     lesson: !!state.lesson,
+    practice: !!practice,
   };
 }
 function currentButtons() {
   return buttonsFor(flow.state, screenInfo());
+}
+
+function equipSelected(i) {
+  if (equip(cosmetics, UNLOCKS[i].id, unlockStats())) {
+    saveCosmetics(storage, cosmetics);
+    applyEquipped();
+    audio.key(8);
+  } else audio.typo();
 }
 
 /** Runs a button (from a click or its keyboard shortcut). */
@@ -282,6 +361,13 @@ function press(id) {
     return flow.send('settings');
   }
   if (st === 'settings' && id === 'back') return flow.send('back');
+  if (id === 'progress') return flow.send('progress');
+  if (id === 'armory') {
+    armorySel = 0;
+    return flow.send('armory');
+  }
+  if ((st === 'armory' || st === 'progress') && id === 'back') return flow.send('back');
+  if (st === 'progress' && id === 'practice') return openPractice();
   if (st === 'modes') {
     if (id === 'back') flow.send('back');
     else if (id === 'play') chooseMode(modeSel);
@@ -297,14 +383,14 @@ function press(id) {
       else leaveHowTo(true);
     }
   } else if (st === 'intro') {
-    if (id === 'back') flow.send('back');
+    if (id === 'back') flow.send(practice ? 'toProgress' : 'back');
     else if (id === 'howto') openHowTo('intro');
     else if (id === 'start') startLesson();
   } else if (st === 'lessonResult') {
     if (performance.now() - overAt < REPORT_LOCK_MS) return;
     if (id === 'lessons') {
       lessonSel = lessonIndex;
-      flow.send('back');
+      flow.send(practice ? 'toProgress' : 'back');
     } else if (id === 'retry') flow.send('retry');
     else if (id === 'next') {
       if (screenInfo().hasNext) lessonIndex += 1;
@@ -329,12 +415,13 @@ function press(id) {
 function finishLesson(completed) {
   if (overAt) return;
   overAt = performance.now();
-  const lesson = LESSONS[lessonIndex];
+  const lesson = currentLesson();
   const result = lessonResult(state, completed);
-  const before = starsOf(progress, lesson);
-  const stars = recordResult(progress, lesson, result);
-  saveProgress(storage, progress);
+  const before = lesson.practice ? 0 : starsOf(progress, lesson);
+  const stars = lesson.practice ? 0 : recordResult(progress, lesson, result);
+  if (!lesson.practice) saveProgress(storage, progress);
   saveProfile(storage, profile);
+  logRun(lesson.practice ? 'practice' : 'lesson', result.accuracy);
   lessonOutcome = { result, stars, newStars: stars > before };
   flow.send('lessonDone');
 }
@@ -351,8 +438,20 @@ function cycleMode(dir) {
 
 attachInput(window, (key) => {
   if (flow.state === 'menu') {
-    if (key === 'Enter') [openLessons, openModes, () => openHowTo('menu')][menuIndex]();
+    if (key === 'Enter') [openLessons, openModes, startDaily, () => openHowTo('menu')][menuIndex]();
     else if (key === 'S') press('settings');
+    else if (key === 'P') press('progress');
+    else if (key === 'A') press('armory');
+    return;
+  }
+  if (flow.state === 'armory') {
+    if (key === 'Escape') press('back');
+    else if (key === 'Enter') equipSelected(armorySel);
+    return;
+  }
+  if (flow.state === 'progress') {
+    if (key === 'Escape') press('back');
+    else if (key === 'Enter') press('practice');
     return;
   }
   if (flow.state === 'settings') {
@@ -416,6 +515,43 @@ attachInput(window, (key) => {
     if (id) press(id);
   }
 });
+
+/** Ends a survival or daily run (won = the daily's last wave was cleared) and builds the report. */
+function endRun(won) {
+  if (overAt) return;
+  flow.send('over');
+  overAt = performance.now();
+  saveProfile(storage, profile);
+  report = buildReport(
+    {
+      avgWpm: wpm(state.stats.correct, state.runMs),
+      peakWpm: state.peakWpm,
+      accuracy: accuracy(state.stats.correct, state.stats.total),
+      bestCombo: state.bestCombo,
+      score: state.score,
+      wave: state.wave,
+    },
+    state.before,
+    state.runProfile,
+  );
+  report.modeName = state.daily ? 'Daily challenge' : state.mode.name;
+  report.modeColor = state.daily ? '#ffc933' : state.mode.color;
+  report.won = won;
+  if (state.daily) {
+    const r = recordDaily(daily, state.daily, state.score, won);
+    saveDaily(storage, daily);
+    report.newBest = r.isBest && state.score > 0;
+    report.dailyStreak = daily.streak;
+  } else {
+    report.newBest = state.score > 0 && recordBest(bests, state.mode.id, { wave: state.wave, score: state.score }); // a run with no kills is not a best
+    try {
+      storage.setItem(BESTS_KEY, serializeBests(bests));
+    } catch {
+      // not saved
+    }
+  }
+  report.unlocked = logRun(state.daily ? 'daily' : 'survive');
+}
 
 /** Sound, particles and tutorial progress for one typed key (also used for keys replayed after a jam). */
 function onTypingResult(res) {
@@ -488,31 +624,7 @@ startLoop({
       return;
     }
     if (flow.state === 'playing' && state.perimeter <= 0) {
-      flow.send('over');
-      if (!overAt) {
-        overAt = performance.now();
-        saveProfile(storage, profile);
-        report = buildReport(
-          {
-            avgWpm: wpm(state.stats.correct, state.runMs),
-            peakWpm: state.peakWpm,
-            accuracy: accuracy(state.stats.correct, state.stats.total),
-            bestCombo: state.bestCombo,
-            score: state.score,
-            wave: state.wave,
-          },
-          state.before,
-          state.runProfile,
-        );
-        report.modeName = state.mode.name;
-        report.modeColor = state.mode.color;
-        report.newBest = state.score > 0 && recordBest(bests, state.mode.id, { wave: state.wave, score: state.score }); // a run with no kills is not a best
-        try {
-          storage.setItem(BESTS_KEY, serializeBests(bests));
-        } catch {
-          // not saved
-        }
-      }
+      endRun(false);
       return;
     }
     if (flow.state === 'playing' && (state.readyMs ?? 0) > 0) {
@@ -536,10 +648,14 @@ startLoop({
       return;
     }
     const ev = director.update(dt * 1000, state).event;
+    if (ev === 'waveClear' && state.daily && director.wave >= DAILY_WAVES) {
+      endRun(true);
+      return;
+    }
     if (ev === 'waveClear') {
       saveProfile(storage, profile);
       if (repairWall(state)) particles.push(floatText(CONFIG.width - 114, 76, '+1 wall', '#39ff88'));
-      const offers = offerMutations(rng, state.mutations);
+      const offers = state.daily ? [] : offerMutations(rng, state.mutations); // the daily is the same for everyone: no random upgrades
       if (offers.length) {
         pick = createPick(offers);
         flow.send('waveClear');
@@ -570,7 +686,17 @@ startLoop({
 function drawScreen() {
     const t = performance.now();
     if (flow.state === 'menu') {
-      drawMenu(ctx, t, { index: menuIndex, modeName: MODES[modeId].name, modeColor: MODES[modeId].color, best: bestOf(bests, modeId), stars: totalStars(progress), hover: hoverCard('menu') });
+      const today = dateKey();
+      drawMenu(ctx, t, {
+        index: menuIndex,
+        modeName: MODES[modeId].name,
+        modeColor: MODES[modeId].color,
+        best: bestOf(bests, modeId),
+        stars: totalStars(progress),
+        hover: hoverCard('menu'),
+        daily: { played: playedToday(daily, today), best: daily.best[today] ?? 0, streak: daily.streak },
+        rank: itemOf(cosmetics.title).name,
+      });
       return;
     }
     if (flow.state === 'modes') {
@@ -579,6 +705,14 @@ function drawScreen() {
     }
     if (flow.state === 'settings') {
       drawSettings(ctx, settings, settingsSel, hoverCard('settings'));
+      return;
+    }
+    if (flow.state === 'armory') {
+      drawArmory(ctx, { cosmetics, stats: unlockStats(), selected: armorySel, hover: hoverCard('armory'), sprites });
+      return;
+    }
+    if (flow.state === 'progress') {
+      drawProgress(ctx, { history, weak: weakKeys(profile), daily, mouse });
       return;
     }
     if (flow.state === 'lessons') {
@@ -590,12 +724,12 @@ function drawScreen() {
       return;
     }
     if (flow.state === 'intro') {
-      drawLessonIntro(ctx, LESSONS[lessonIndex], progress);
+      drawLessonIntro(ctx, currentLesson(), progress);
       return;
     }
     if (flow.state === 'lessonResult') {
       const o = lessonOutcome;
-      drawLessonResult(ctx, LESSONS[lessonIndex], o.result, o.stars, o.result.completed && lessonIndex < LESSONS.length - 1, o.newStars);
+      drawLessonResult(ctx, currentLesson(), o.result, o.stars, screenInfo().hasNext, o.newStars);
       return;
     }
     const sh = reduceFx ? { x: 0, y: 0 } : shakeOffset(trauma, performance.now() / 1000);
@@ -687,7 +821,7 @@ function toCanvas(e) {
   return { x: ((e.clientX - r.left) * CONFIG.width) / r.width, y: ((e.clientY - r.top) * CONFIG.height) / r.height };
 }
 function cardAt(stateName, p) {
-  const rects = stateName === 'menu' ? menuRects() : stateName === 'modes' ? modeRects() : stateName === 'settings' ? settingsRects() : stateName === 'upgrade' ? upgradeCardRects() : stateName === 'lessons' ? lessonCardRects() : [];
+  const rects = stateName === 'menu' ? menuRects() : stateName === 'modes' ? modeRects() : stateName === 'settings' ? settingsRects() : stateName === 'armory' ? armoryRects() : stateName === 'upgrade' ? upgradeCardRects() : stateName === 'lessons' ? lessonCardRects() : [];
   return rects.findIndex((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y - 4 && p.y <= r.y + r.h);
 }
 function hoverCard(stateName) {
@@ -710,10 +844,14 @@ canvas.addEventListener('click', (e) => {
     const r = menuRects()[1];
     if (i === 1 && p.x > r.x + r.w - 200 && p.y < r.y + 50) cycleMode(modeId === MODE_ORDER.at(-1) ? -MODE_ORDER.length : 1);
     else if (i === 0) openLessons();
-    else if (i === 2) openHowTo('menu');
+    else if (i === 2) startDaily();
+    else if (i === 3) openHowTo('menu');
     else openModes();
   } else if (flow.state === 'modes') {
     chooseMode(i);
+  } else if (flow.state === 'armory') {
+    armorySel = i;
+    equipSelected(i);
   } else if (flow.state === 'settings') {
     settingsSel = i;
     updateSetting(SETTING_ROWS[i].id);
@@ -731,10 +869,27 @@ canvas.addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => {
   if (flow.state === 'menu') {
     if (e.key === 'ArrowUp') menuIndex = Math.max(0, menuIndex - 1);
-    else if (e.key === 'ArrowDown') menuIndex = Math.min(2, menuIndex + 1);
-    else if (e.key === '1' || e.key === '2' || e.key === '3') menuIndex = Number(e.key) - 1;
+    else if (e.key === 'ArrowDown') menuIndex = Math.min(3, menuIndex + 1);
+    else if (/^[1-4]$/.test(e.key)) menuIndex = Number(e.key) - 1;
     else if (e.key === 'ArrowLeft') cycleMode(-1);
     else if (e.key === 'ArrowRight') cycleMode(1);
+  } else if (flow.state === 'armory') {
+    const rects = armoryRects();
+    const cur = rects[armorySel];
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const n = armorySel + (e.key === 'ArrowLeft' ? -1 : 1);
+      if (rects[n]?.kind === cur.kind) armorySel = n;
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      // jump to the nearest card in the row above or below
+      const rows = [...new Set(rects.map((r) => r.kind))];
+      const target = rows[rows.indexOf(cur.kind) + (e.key === 'ArrowUp' ? -1 : 1)];
+      if (target) {
+        let best = -1;
+        rects.forEach((r, i) => r.kind === target && (best < 0 || Math.abs(r.x - cur.x) < Math.abs(rects[best].x - cur.x)) && (best = i));
+        armorySel = best;
+      }
+    }
+    if (e.key.startsWith('Arrow')) e.preventDefault();
   } else if (flow.state === 'settings') {
     if (e.key === 'ArrowUp') settingsSel = Math.max(0, settingsSel - 1);
     else if (e.key === 'ArrowDown') settingsSel = Math.min(SETTING_ROWS.length - 1, settingsSel + 1);

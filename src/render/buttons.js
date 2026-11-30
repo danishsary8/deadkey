@@ -20,7 +20,15 @@ const primary = (id, label, w = 280, key = 'Enter') => btn(id, label, RIGHT - w,
 export function buttonsFor(screen, info = {}) {
   switch (screen) {
     case 'menu':
-      return [btn('settings', 'Settings', RIGHT - 170, 22, 170, { h: 40, key: 'S', kind: 'small' })];
+      return [
+        btn('progress', 'Progress', LEFT, 22, 160, { h: 40, key: 'P', kind: 'small' }),
+        btn('armory', 'Armory', LEFT + 172, 22, 150, { h: 40, key: 'A', kind: 'small' }),
+        btn('settings', 'Settings', RIGHT - 170, 22, 170, { h: 40, key: 'S', kind: 'small' }),
+      ];
+    case 'armory':
+      return [back('Menu')];
+    case 'progress':
+      return [back('Menu'), primary('practice', 'Practice weak keys', 320, 'Enter')];
     case 'settings':
       return [back('Menu')];
     case 'modes':
@@ -39,10 +47,10 @@ export function buttonsFor(screen, info = {}) {
       return out;
     }
     case 'intro':
-      return [back('Lessons'), btn('howto', 'Hand guide', W / 2 - 110, BAR_Y, 220, { key: 'H' }), primary('start', 'Start lesson')];
+      return [back(info.practice ? 'Progress' : 'Lessons'), btn('howto', 'Hand guide', W / 2 - 110, BAR_Y, 220, { key: 'H' }), primary('start', info.practice ? 'Start practice' : 'Start lesson')];
     case 'lessonResult':
       return [
-        btn('lessons', 'All lessons', LEFT, BAR_Y, 210, { key: 'Esc', icon: '‹' }),
+        btn('lessons', info.practice ? 'Progress' : 'All lessons', LEFT, BAR_Y, 210, { key: 'Esc', icon: '‹' }),
         btn('retry', 'Retry', W / 2 - 100, BAR_Y, 200, { key: 'R' }),
         primary('next', info.hasNext ? 'Next lesson' : 'Play again'),
       ];
@@ -54,7 +62,7 @@ export function buttonsFor(screen, info = {}) {
       return [
         btn('resume', 'Resume', x, 300, 340, { key: 'Enter', kind: 'primary', h: 54 }),
         btn('restart', info.lesson ? 'Restart lesson' : 'Restart run', x, 366, 340, { key: 'R', h: 54 }),
-        btn('quit', info.lesson ? 'Back to lessons' : 'Quit to menu', x, 432, 340, { key: 'Q', h: 54, kind: 'danger' }),
+        btn('quit', info.practice ? 'Back to progress' : info.lesson ? 'Back to lessons' : 'Quit to menu', x, 432, 340, { key: 'Q', h: 54, kind: 'danger' }),
         btn('sound', `Sound ${info.muted ? 'off' : 'on'}`, x, 512, 108, { kind: 'small', h: 40 }),
         btn('music', `Music ${info.musicOff ? 'off' : 'on'}`, x + 116, 512, 108, { kind: 'small', h: 40 }),
         btn('shake', `Shake ${info.shake ? 'on' : 'off'}`, x + 232, 512, 108, { kind: 'small', h: 40 }),

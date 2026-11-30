@@ -71,7 +71,7 @@ export function drawLessons(ctx, progress, selected, hover = -1) {
 /** The screen before a lesson: which keys are new, the goal, and a tip. */
 export function drawLessonIntro(ctx, lesson, progress) {
   backdrop(ctx);
-  drawText(ctx, `Lesson ${lesson.id}`, W / 2, 70, { s: 3, color: '#22e6ff', align: 'center' });
+  drawText(ctx, lesson.practice ? 'Practice' : `Lesson ${lesson.id}`, W / 2, 70, { s: 3, color: '#22e6ff', align: 'center' });
   drawText(ctx, lesson.title, W / 2, 112, { s: 6, color: '#ffffff', align: 'center' });
   const key = 52;
   const gap = 8;
@@ -79,16 +79,16 @@ export function drawLessonIntro(ctx, lesson, progress) {
   const kx = (W - size.w) / 2;
   drawKeyboard(ctx, kx, 210, { key, gap, allowed: allowedSet(lesson), focus: new Set((lesson.focus ?? '').split('')) });
   if (lesson.focus) {
-    drawText(ctx, `New keys: ${lesson.focus.split('').join(' ')}`, W / 2, 190, { s: 3, color: '#ffffff', align: 'center', baseline: 'middle' });
+    drawText(ctx, `${lesson.practice ? 'Focus keys' : 'New keys'}: ${lesson.focus.split('').join(' ')}`, W / 2, 190, { s: 3, color: '#ffffff', align: 'center', baseline: 'middle' });
   } else drawText(ctx, 'All keys are in play', W / 2, 190, { s: 3, color: '#ffffff', align: 'center', baseline: 'middle' });
   drawText(ctx, lesson.tip, W / 2, 430, { s: 3, color: '#c9d6ea', align: 'center' });
   const goal = [
     `Stop ${lesson.count} zombies before they reach the base.`,
-    `1 star: finish    2 stars: 85% accuracy    3 stars: 95% accuracy and ${lesson.target} wpm`,
+    lesson.practice ? 'No stars here: just steady, accurate practice.' : `1 star: finish    2 stars: 85% accuracy    3 stars: 95% accuracy and ${lesson.target} wpm`,
   ];
   goal.forEach((g, i) => drawText(ctx, g, W / 2, 490 + i * 34, { s: 2.6, color: DIM, align: 'center' }));
   const best = starsOf(progress, lesson);
-  for (let k = 0; k < 3; k++) drawStar(ctx, W / 2 - 40 + k * 40, 570, 14, k < best);
+  if (!lesson.practice) for (let k = 0; k < 3; k++) drawStar(ctx, W / 2 - 40 + k * 40, 570, 14, k < best);
 
 }
 
@@ -98,7 +98,7 @@ export function drawLessonResult(ctx, lesson, result, stars, hasNext, newStars) 
   const ok = result.completed;
   drawText(ctx, ok ? 'Lesson complete' : 'The base fell', W / 2, 80, { s: 6, color: ok ? '#39ff88' : '#ff8097', align: 'center' });
   drawText(ctx, `Lesson ${lesson.id}: ${lesson.title}`, W / 2, 150, { s: 3, color: DIM, align: 'center' });
-  for (let k = 0; k < 3; k++) drawStar(ctx, W / 2 - 80 + k * 80, 230, 30, k < stars);
+  if (!lesson.practice) for (let k = 0; k < 3; k++) drawStar(ctx, W / 2 - 80 + k * 80, 230, 30, k < stars);
   if (ok && newStars) drawText(ctx, 'New best!', W / 2, 282, { s: 2.6, color: '#ffc933', align: 'center' });
   const cells = [
     ['Accuracy', `${result.accuracy}%`, result.accuracy >= 95],

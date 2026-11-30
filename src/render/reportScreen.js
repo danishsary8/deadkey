@@ -9,9 +9,9 @@ export function drawReportScreen(ctx, report) {
   const W = CONFIG.width;
   ctx.fillStyle = 'rgba(6,9,16,0.97)';
   ctx.fillRect(0, 0, W, CONFIG.height);
-  const head = [report.modeName?.toUpperCase(), 'WALL BROKEN', report.newBest ? 'NEW BEST!' : null].filter(Boolean).join('  ·  ');
+  const head = [report.modeName?.toUpperCase(), report.won ? 'COMPLETE!' : 'WALL BROKEN', report.newBest ? 'NEW BEST!' : null].filter(Boolean).join('  ·  ');
   drawText(ctx, head, W / 2, 36, { s: 3, color: report.newBest ? '#ffc933' : report.modeColor ?? '#ff8097', align: 'center' });
-  drawText(ctx, `YOU REACHED WAVE ${report.stats.wave}`, W / 2, 76, { s: 6, color: '#e8f1ff', align: 'center', shadow: '#1d2740' });
+  drawText(ctx, report.won ? `ALL ${report.stats.wave} WAVES CLEARED` : `YOU REACHED WAVE ${report.stats.wave}`, W / 2, 76, { s: 6, color: '#e8f1ff', align: 'center', shadow: '#1d2740' });
 
   const s = report.stats;
   const cells = [
@@ -53,4 +53,8 @@ export function drawReportScreen(ctx, report) {
   });
 
 
+  const extra = [];
+  if (report.dailyStreak) extra.push(`Daily streak: ${report.dailyStreak} day${report.dailyStreak === 1 ? '' : 's'}. Come back tomorrow for a new run.`);
+  if (report.unlocked?.length) extra.push(`Unlocked: ${report.unlocked.join(', ')}. Equip it in the Armory.`);
+  extra.forEach((t, i) => drawText(ctx, t, W / 2, 548 + i * 30, { s: 2.6, color: i === extra.length - 1 && report.unlocked?.length ? '#ffc933' : '#c9d6ea', align: 'center' }));
 }

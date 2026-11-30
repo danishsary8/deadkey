@@ -40,6 +40,8 @@ export function createState(modeId = 'normal') {
     recentWords: [],
     rollingWpm: null, // measured speed once 5 words are typed
     held: [], // keys pressed during a jam, replayed when it ends
+    kills: 0,
+    bossKills: 0,
     wordStartMs: null,
     lastKeyAtMs: null,
     jamGuardReady: false,
@@ -155,6 +157,8 @@ export function applyKey(state, key, nowMs) {
       dead.hitAtMs = nowMs;
       return { kind: 'armor', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gain, left: dead.armor };
     }
+    state.kills += 1;
+    if (dead.type === 'boss') state.bossKills += 1;
     if (dead.type === 'bomber') {
       return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, gain, blastIds: explodeBomber(state, r.id) };
     }
