@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { LESSONS, allowedSet, isUnlocked, starsOf, totalStars } from '../core/lessons.js';
 import { drawKeyboard, drawStar, keyboardSize } from './keyboard.js';
+import { FINGER_COLORS, fingerHint, fingerOf } from '../core/keyboard.js';
 import { drawText, pixelPanel, textWidth } from './pixel.js';
 
 const W = CONFIG.width;
@@ -88,7 +89,7 @@ export function drawLessonIntro(ctx, lesson, progress) {
   const best = starsOf(progress, lesson);
   for (let k = 0; k < 3; k++) drawStar(ctx, W / 2 - 40 + k * 40, 570, 14, k < best);
   drawText(ctx, 'Press Enter to start', W / 2, 636, { s: 3.6, color: '#ffb020', align: 'center' });
-  drawText(ctx, 'Esc to go back', W / 2, 678, { s: 2.4, color: '#6f7f9c', align: 'center' });
+  drawText(ctx, 'H: hand guide     Esc to go back', W / 2, 678, { s: 2.4, color: '#6f7f9c', align: 'center' });
 }
 
 /** The screen after a lesson. `hasNext` says whether Enter moves on to the next lesson. */
@@ -150,6 +151,9 @@ export function drawLessonBottom(ctx, state, targets, nowMs) {
   wrapLines(state.lesson.tip, 2.2, W - tx - 24).forEach((line, i) =>
     drawText(ctx, line, tx, y + 30 + i * 26, { s: 2.2, color: DIM, baseline: 'middle' }),
   );
+  // finger coaching for the very next key
+  const hint = fingerHint(targets.main);
+  if (hint) drawText(ctx, hint.replace(/^.:/, `${targets.main.toLowerCase()}:`), tx, y + 108, { s: 2.6, color: FINGER_COLORS[fingerOf(targets.main)], baseline: 'middle' });
 }
 
 /** Top strip during a lesson: name, progress, accuracy and speed. */

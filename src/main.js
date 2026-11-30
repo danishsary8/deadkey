@@ -22,6 +22,8 @@ import { createTutorial, deserializeTutorial, serializeTutorial, tutorialHint, t
 import { createAudio } from './audio/audio.js';
 import { decayTrauma, drawParticles, floatText, shakeOffset, spawnBurst, stepParticles } from './render/effects.js';
 import { drawText, textWidth } from './render/pixel.js';
+import { drawHowTo } from './render/howto.js';
+import { HOWTO_PAGES, streakCallout } from './core/howto.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -92,7 +94,38 @@ let lessonIndex = nextLessonIndex(progress);
 let lessonSel = lessonIndex;
 let lessonRun = null;
 let lessonOutcome = null; // { result, stars, newStars } after a lesson ends
-let menuIndex = 0; // 0 = Learn, 1 = Survive
+let menuIndex = 0; // 0 = Learn, 1 = Survive, 2 = How to play
+
+// How to play: hand guide + rules. Shown once automatically before the first lesson.
+const HOWTO_KEY = 'deadkey.howto.v1';
+let howtoPage = 0;
+let howtoFrom = 'menu'; // where Esc returns to and where "start" leads
+let howtoAt = 0;
+function openHowTo(from) {
+  howtoPage = 0;
+  howtoFrom = from;
+  howtoAt = performance.now();
+  flow.send('howto');
+}
+function leaveHowTo(start) {
+  try {
+    storage.setItem(HOWTO_KEY, '1');
+  } catch {
+    // not saved
+  }
+  if (howtoFrom === 'intro') flow.send('toIntro');
+  else if (howtoFrom === 'lessons' || start) {
+    lessonSel = nextLessonIndex(progress);
+    flow.send('toLessons');
+  } else flow.send('back');
+}
+function howtoSeen() {
+  try {
+    return storage.getItem(HOWTO_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
 
 function startSurvival() {
   state = newRun();
@@ -100,6 +133,7 @@ function startSurvival() {
   flow.send('start');
 }
 function openLessons() {
+  if (!howtoSeen()) return openHowTo('lessons');
   lessonSel = nextLessonIndex(progress);
   flow.send('learn');
 }
@@ -142,7 +176,7 @@ function cycleMode(dir) {
 
 attachInput(window, (key) => {
   if (flow.state === 'menu') {
-    if (key === 'Enter') (menuIndex === 0 ? openLessons() : startSurvival());
+    if (key === 'Enter') [openLessons, startSurvival, () => openHowTo('menu')][menuIndex]();
     return;
   }
   if (flow.state === 'lessons') {
@@ -150,8 +184,18 @@ attachInput(window, (key) => {
     else if (key === 'Escape') flow.send('back');
     return;
   }
+  if (flow.state === 'howto') {
+    if (key === 'Escape') leaveHowTo(false);
+    else if (key === 'Enter' && performance.now() - howtoAt > 250) {
+      howtoAt = performance.now();
+      if (howtoPage < HOWTO_PAGES.length - 1) howtoPage += 1;
+      else leaveHowTo(true);
+    }
+    return;
+  }
   if (flow.state === 'intro') {
     if (key === 'Enter') startLesson();
+    else if (key === 'H') openHowTo('intro');
     else if (key === 'Escape') flow.send('back');
     return;
   }
@@ -191,6 +235,11 @@ attachInput(window, (key) => {
       } catch {
         // not saved
       }
+    }
+    const cheer = (res.kind === 'advance' || res.kind === 'kill') && streakCallout(state.streak);
+    if (cheer) {
+      particles.push({ ...floatText(CONFIG.width / 2 + 60, CONFIG.turret.y - 120, cheer, '#ffd37a'), big: true, life: 1.2, vy: -40 });
+      audio.key(12);
     }
     if (res.kind === 'overdrive') {
       audio.explosion();
@@ -293,6 +342,10 @@ startLoop({
       drawLessons(ctx, progress, lessonSel, hoverCard('lessons'));
       return;
     }
+    if (flow.state === 'howto') {
+      drawHowTo(ctx, howtoPage, t - howtoAt);
+      return;
+    }
     if (flow.state === 'intro') {
       drawLessonIntro(ctx, LESSONS[lessonIndex], progress);
       return;
@@ -369,6 +422,7 @@ canvas.addEventListener('click', (e) => {
     const r = menuRects()[1];
     if (i === 1 && p.x > r.x + r.w - 200 && p.y < r.y + 50) cycleMode(modeId === 'hard' ? -2 : 1);
     else if (i === 0) openLessons();
+    else if (i === 2) openHowTo('menu');
     else startSurvival();
   } else if (flow.state === 'lessons') {
     lessonSel = i;
@@ -383,10 +437,14 @@ canvas.addEventListener('click', (e) => {
 // Arrow keys: choose on the title screen (up/down = row, left/right = difficulty) and move on the lesson map.
 window.addEventListener('keydown', (e) => {
   if (flow.state === 'menu') {
-    if (e.key === 'ArrowUp' || e.key === '1') menuIndex = 0;
-    else if (e.key === 'ArrowDown' || e.key === '2') menuIndex = 1;
+    if (e.key === 'ArrowUp') menuIndex = Math.max(0, menuIndex - 1);
+    else if (e.key === 'ArrowDown') menuIndex = Math.min(2, menuIndex + 1);
+    else if (e.key === '1' || e.key === '2' || e.key === '3') menuIndex = Number(e.key) - 1;
     else if (e.key === 'ArrowLeft') cycleMode(-1);
     else if (e.key === 'ArrowRight') cycleMode(1);
+  } else if (flow.state === 'howto') {
+    if (e.key === 'ArrowRight') howtoPage = Math.min(HOWTO_PAGES.length - 1, howtoPage + 1);
+    else if (e.key === 'ArrowLeft') howtoPage = Math.max(0, howtoPage - 1);
   } else if (flow.state === 'lessons') {
     const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key];
     if (d) {

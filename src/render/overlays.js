@@ -8,14 +8,15 @@ function dim(ctx, alpha) {
 }
 
 const ROW_W = 640;
-const ROW_H = 92;
+const ROW_H = 78;
 
 /** Screen rectangles of the two title-screen choices (for drawing and mouse hits). */
 export function menuRects() {
   const x = (CONFIG.width - ROW_W) / 2;
   return [
-    { x, y: 330, w: ROW_W, h: ROW_H },
-    { x, y: 446, w: ROW_W, h: ROW_H },
+    { x, y: 300, w: ROW_W, h: ROW_H },
+    { x, y: 392, w: ROW_W, h: ROW_H },
+    { x, y: 484, w: ROW_W, h: ROW_H },
   ];
 }
 
@@ -24,14 +25,14 @@ export function drawMenu(ctx, nowMs, { index, modeName, stars, hover = -1 }) {
   ctx.fillStyle = '#080c14';
   ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
   const W = CONFIG.width;
-  drawText(ctx, 'DEADKEY', W / 2, 70, { s: 12, color: '#22e6ff', align: 'center' });
-  drawText(ctx, 'Learn to type by stopping zombies', W / 2, 178, { s: 3, color: '#b7c4da', align: 'center' });
+  drawText(ctx, 'DEADKEY', W / 2, 44, { s: 11, color: '#22e6ff', align: 'center' });
+  drawText(ctx, 'Learn to type by stopping zombies', W / 2, 144, { s: 3, color: '#b7c4da', align: 'center' });
 
   const frame = Math.floor(nowMs / 280) % 2;
   const line = ['player', 'walker', 'runner', 'brute', 'bomber'];
   line.forEach((k, i) => {
     const sp = SPRITES[k];
-    drawSprite(ctx, sp.frames[frame % sp.frames.length], PALETTE, W / 2 - 200 + i * 100, 285, k === 'player' ? 4 : 3, {
+    drawSprite(ctx, sp.frames[frame % sp.frames.length], PALETTE, W / 2 - 200 + i * 100, 238, k === 'player' ? 4 : 3, {
       flip: k !== 'player',
       id: `${k}${frame % sp.frames.length}`,
     });
@@ -40,6 +41,7 @@ export function drawMenu(ctx, nowMs, { index, modeName, stars, hover = -1 }) {
   const rows = [
     { title: 'Learn to type', sub: stars > 0 ? `12 short lessons. ${stars} stars earned.` : '12 short lessons. Start here if you are new.' },
     { title: 'Survive', sub: 'Endless waves. How long can you last?' },
+    { title: 'How to play', sub: 'Where to put your hands, and the rules. One minute.' },
   ];
   const rects = menuRects();
   rows.forEach((row, i) => {
@@ -50,13 +52,13 @@ export function drawMenu(ctx, nowMs, { index, modeName, stars, hover = -1 }) {
       border: sel ? '#22e6ff' : hover === i ? '#ffb020' : '#22304e',
       shadow: null,
     });
-    drawText(ctx, row.title, x + 28, y + 30, { s: 4.2, color: sel ? '#ffffff' : '#a9b8d0', baseline: 'middle' });
-    drawText(ctx, row.sub, x + 28, y + 64, { s: 2.4, color: '#8fa0ba', baseline: 'middle' });
-    if (i === 1) drawText(ctx, `< ${modeName} >`, x + w - 28, y + 30, { s: 3, color: sel ? '#ffb020' : '#6f7f9c', align: 'right', baseline: 'middle' });
+    drawText(ctx, row.title, x + 28, y + 27, { s: 3.8, color: sel ? '#ffffff' : '#a9b8d0', baseline: 'middle' });
+    drawText(ctx, row.sub, x + 28, y + 57, { s: 2.3, color: '#8fa0ba', baseline: 'middle' });
+    if (i === 1) drawText(ctx, `< ${modeName} >`, x + w - 28, y + 27, { s: 3, color: sel ? '#ffb020' : '#6f7f9c', align: 'right', baseline: 'middle' });
   });
-  drawText(ctx, 'Up and down to choose   Enter to start   Left and right: difficulty', W / 2, 580, { s: 2.4, color: '#6f7f9c', align: 'center' });
+  drawText(ctx, 'Up and down to choose   Enter to start   Left and right: difficulty', W / 2, 590, { s: 2.4, color: '#6f7f9c', align: 'center' });
   const blink = Math.floor(nowMs / 600) % 2;
-  drawText(ctx, index === 0 ? 'Press Enter to learn' : 'Press Enter to survive', W / 2, 640, { s: 3.4, color: blink ? '#ffb020' : '#ffd37a', align: 'center' });
+  drawText(ctx, ['Press Enter to learn', 'Press Enter to survive', 'Press Enter to see how'][index], W / 2, 640, { s: 3.4, color: blink ? '#ffb020' : '#ffd37a', align: 'center' });
 }
 
 /** Pause screen shown when the window loses focus. */

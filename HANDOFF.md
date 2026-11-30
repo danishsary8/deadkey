@@ -81,3 +81,7 @@ Not in v1. Keep v1 ready for it:
 
 ## Update 2026-11-30 (lane layout)
 - Layout changed from a 360-degree ring to lanes: soldier at the left (`CONFIG.turret`), 5 lanes (`CONFIG.laneYs`), zombies enter at `CONFIG.spawnX` and walk left; crossing `CONFIG.breachX` costs a perimeter point. Soldier glides to the locked zombie's lane (render-only). Overdrive pushes zombies back to the right edge. Walk speed is scaled by `CONFIG.laneSpeedScale` (2). Same-lane spacing: `CONFIG.laneGapPx`. Bot balance unchanged (25 wpm ~wave 6, 40 ~12, 55 ~15, 70 ~17). 165 tests pass.
+
+## Update 2026-11-30 (How to play + hand guide)
+- New `howto` flow state (menu row 3, H on a lesson intro, auto-shown once before the first lesson; seen flag `deadkey.howto.v1`). Page 1: animated hand-placement guide drawn in code (`src/render/howto.js`, demo timing in `src/core/howto.js`). Page 2: rule cards.
+- `fingerName` / `fingerHint` / `HOME_KEYS` in `src/core/keyboard.js`; lessons show the finger for the next key. Streak cheers at 10/25/50/75/100 (`streakCallout`). 172 tests pass.

@@ -22,6 +22,14 @@ Built from scratch with plain JavaScript and HTML5 canvas. No frameworks, no run
 
 A guided course for beginners: 12 lessons that teach the keyboard row by row (home row, top row, bottom row), then short words, longer words, forks and speed. Each lesson shows an on-screen keyboard with finger colours, highlights the next key, and awards up to 3 stars (finish, 85% accuracy, 95% accuracy at the target WPM). Finish a lesson to unlock the next. Progress is saved in the browser.
 
+## How to play screen
+
+The title screen has a **How to play** page (shown automatically before the first lesson):
+1. **Hand guide:** an animated keyboard with ghost hands resting on A S D F and J K L ;. The fingers reach out and type DEADKEY, and each step names the finger to use (for example "e: left middle finger, reach up").
+2. **Rules:** six short cards covering typing words, forks, jams, the wall, Overdrive and clearing input.
+
+During lessons, the bottom bar names the finger for the next key. Streaks of correct keys get a cheer (Nice!, Great!, On fire!, ...).
+
 ## Play
 
 Open `index.html` through any static server, for example:

@@ -29,3 +29,27 @@ export function fingerOf(letter) {
 
 /** Keys with a tactile bump on a real keyboard: where the index fingers rest. */
 export const HOME_BUMPS = ['F', 'J'];
+
+/** Where each finger rests. The right pinky rests on the semicolon key. */
+export const HOME_KEYS = { lp: 'A', lr: 'S', lm: 'D', li: 'F', ri: 'J', rm: 'K', rr: 'L', rp: ';' };
+
+const NAMES = { p: 'pinky', r: 'ring finger', m: 'middle finger', i: 'index finger' };
+
+/** "left middle finger" for D, or null for a key outside the letter map. */
+export function fingerName(letter) {
+  const f = fingerOf(letter);
+  if (!f) return null;
+  return `${f[0] === 'l' ? 'left' : 'right'} ${NAMES[f[1]]}`;
+}
+
+/** One-line coaching for the next key: which finger, and which way it reaches from home. */
+export function fingerHint(letter) {
+  if (!letter) return null;
+  const c = String(letter).toUpperCase();
+  const name = fingerName(c);
+  if (!name) return null;
+  const row = KEY_ROWS.findIndex((r) => r.includes(c));
+  const home = Object.values(HOME_KEYS).includes(c);
+  const how = home ? ' (home key)' : row === 0 ? ', reach up' : row === 2 ? ', reach down' : ', reach sideways';
+  return `${c}: ${name}${how}`;
+}

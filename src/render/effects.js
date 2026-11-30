@@ -54,7 +54,7 @@ export function drawParticles(ctx, particles) {
     const k = 1 - p.age / p.life;
     ctx.globalAlpha = Math.max(0, k);
     if (p.text) {
-      drawText(ctx, p.text, p.x, p.y, { s: 3, color: p.color, align: 'center', baseline: 'middle', shadow: '#05070d' });
+      drawText(ctx, p.text, p.x, p.y, { s: p.big ? 6 : 3, color: p.color, align: 'center', baseline: 'middle', shadow: '#05070d' });
     } else {
       ctx.fillStyle = p.color;
       const sz = Math.max(2, Math.round((p.size * k + 1) / 2) * 2);
