@@ -42,6 +42,8 @@ export function createState(modeId = 'normal') {
     held: [], // keys pressed during a jam, replayed when it ends
     kills: 0,
     bossKills: 0,
+    wordClean: true, // no typo since the current word was started
+    lastShotMs: -1e9,
     wordStartMs: null,
     lastKeyAtMs: null,
     jamGuardReady: false,
@@ -105,7 +107,11 @@ export function applyKey(state, key, nowMs) {
     }
   }
   state.lastKeyAtMs = nowMs;
-  if (state.buffer === '' && r.kind !== 'typo') state.wordStartMs = nowMs;
+  if (state.buffer === '' && r.kind !== 'typo') {
+    state.wordStartMs = nowMs;
+    state.wordClean = true;
+  }
+  if (r.kind !== 'typo') state.lastShotMs = nowMs;
 
   if (r.kind === 'advance') {
     state.stats.correct += 1;
@@ -129,7 +135,9 @@ export function applyKey(state, key, nowMs) {
     const dead = state.zombies.find((z) => z.id === r.id);
     const startMs = state.wordStartMs ?? nowMs;
     const longShot = hasMutation(state, 'longShot') && dead.word.length >= 8 ? 3 : 1;
-    const gain = longShot * wordScore({ length: dead.word.length, combo: state.combo, gold: !!dead.gold, pressure: state.pressure });
+    const perfect = state.wordClean;
+    const base = longShot * wordScore({ length: dead.word.length, combo: state.combo, gold: !!dead.gold, pressure: state.pressure });
+    const gain = perfect ? Math.round(base * 1.25) : base; // perfect word: no typo while typing it
     state.score += gain;
     state.recentWords.push({ chars: dead.word.length, ms: Math.max(1, nowMs - startMs) });
     if (state.recentWords.length > 20) state.recentWords.shift();
@@ -155,19 +163,20 @@ export function applyKey(state, key, nowMs) {
       dead.armor -= 1;
       dead.knockback += CONFIG.knockbackPerHit * 4;
       dead.hitAtMs = nowMs;
-      return { kind: 'armor', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gain, left: dead.armor };
+      return { kind: 'armor', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gain, perfect, left: dead.armor };
     }
     state.kills += 1;
     if (dead.type === 'boss') state.bossKills += 1;
     if (dead.type === 'bomber') {
-      return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, gain, blastIds: explodeBomber(state, r.id) };
+      return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, gain, perfect, blastIds: explodeBomber(state, r.id) };
     }
     removeZombie(state, r.id);
-    return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, gain };
+    return { kind: 'kill', killedId: r.id, at: { x: dead.x, y: dead.y }, type: dead.type, gold: !!dead.gold, gain, perfect };
   }
 
   // A wrong key never throws away typed progress: the player just retypes the right letter.
   state.combo = 0;
+  state.wordClean = false;
   state.streak = 0;
   state.lastTypo = { key: normalizeKey(key), atMs: nowMs };
   if (state.jamGuardReady) state.jamGuardReady = false;

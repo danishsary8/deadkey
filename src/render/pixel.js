@@ -63,7 +63,7 @@ export function drawText(ctx, text, x, y, opts = {}) {
 }
 
 /** A flat rounded panel with a thin border and a soft drop shadow. */
-export function pixelPanel(ctx, x, y, w, h, { fill = '#0d1526', border = '#2a3f66', shadow = 'rgba(0,0,0,0.35)', u = 3 } = {}) {
+export function pixelPanel(ctx, x, y, w, h, { fill = '#0d1526', border = '#2a3f66', shadow = null, u = 3 } = {}) {
   const r = Math.min(14, u * 3);
   const path = (px, py) => {
     ctx.beginPath();

@@ -665,7 +665,7 @@ function onTypingResult(res) {
       comboPulseAt = performance.now();
       const color = res.gold ? '#ffc933' : KILL_COLOR[res.type] ?? '#fff';
       particles.push(...spawnBurst(rng, res.at.x, res.at.y, color, res.blastIds ? 36 : 16, res.blastIds ? 420 : 240));
-      particles.push(floatText(res.at.x, res.at.y - 30, `+${res.gain ?? 0}`, res.gold ? '#ffc933' : '#e8f1ff'));
+      particles.push(floatText(res.at.x, res.at.y - 30, `+${res.gain ?? 0}${res.perfect ? '  perfect' : ''}`, res.gold ? '#ffc933' : res.perfect ? '#7df3ff' : '#e8f1ff'));
       hitStopUntil = performance.now() + (reduceFx ? 0 : res.blastIds ? 120 : 50);
       if (res.blastIds) {
         audio.explosion();

@@ -42,7 +42,7 @@ test('longShot triples score for words of 8+ letters', () => {
   applyMutation(s, 'longShot');
   s.zombies.push(z(1, 'NIGHTFALL', 0, 0));
   for (const k of 'NIGHTFALL') applyKey(s, k, 0);
-  assert.equal(s.score, 9 * 1 * 3);
+  assert.equal(s.score, Math.round(9 * 1 * 3 * 1.25)); // x1.25: typed with no mistake (perfect word)
 });
 
 test('jamGuard: first typo each wave does not jam, second does, new wave re-arms', () => {

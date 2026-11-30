@@ -23,10 +23,12 @@ Zombies walk in from the right along five lanes, Plants vs. Zombies style. Type 
 - **Armory.** Unlock soldier colours, laser colours and titles by earning stars, reaching waves, beating bosses and keeping a daily streak.
 - **Progress screen.** Lifetime totals, speed and accuracy charts over your recent runs, and a one-click practice lesson built from your slowest keys.
 - **Online leaderboard.** Scores for each level and for today's daily, stored with a Netlify Function and Netlify Blobs.
-- **Juice.** Zombies break apart, a combo meter grows with your streak, and synthesized music speeds up as danger rises.
+- **Perfect words.** A word typed with no mistake scores 25% more, so accuracy always pays.
+- **Juice.** Every correct key fires (recoil and muzzle flash), zombies break apart, a combo meter grows with your streak, and synthesized music speeds up as danger rises.
 - **Settings.** Sound, music, screen shake, reduce motion, colour-blind colours, bigger words, and keyboard layouts (QWERTY, AZERTY, QWERTZ, Dvorak) that also change the lessons and finger guide.
 - **Installable and offline.** A web app manifest and a service worker let you install it and play without a connection.
 - **Upgrades between waves.** Pick a mutation (Chain Arc, Prefix Magnet, Slow Field and more) by typing its name.
+- **Minimal, clean interface.** A sparse title screen, quiet lowercase labels and one solid button per screen, so the words stay the focus.
 - **Works with mouse or keyboard.** Every screen has clickable buttons with their keyboard shortcut shown; Esc opens a pause menu.
 - **No assets, no dependencies.** Every character is drawn in code and every sound is synthesized with Web Audio.
 
@@ -53,7 +55,7 @@ Zombies walk in from the right along five lanes, Plants vs. Zombies style. Type 
 ## Tech
 
 - **Plain JavaScript (ES modules) + HTML5 canvas + Web Audio.** No framework, no build step, no runtime dependencies.
-- **228 tests** with Node's built-in test runner, run on every push by GitHub Actions.
+- **230 tests** with Node's built-in test runner, run on every push by GitHub Actions.
 - **Netlify** hosting: `tools/build.js` copies only the game files into `dist/`, and `netlify/functions/scores.mjs` is the leaderboard API (each score is its own blob, so writes never overwrite each other).
 
 ```

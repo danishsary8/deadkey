@@ -26,9 +26,9 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
   const h = 46;
   const cy = y + h / 2;
   const jammed = nowMs < state.jamUntilMs;
-  pixelPanel(ctx, x, y, w, h, { fill: jammed ? '#240b14' : '#0b1324', border: jammed ? THEME.bad : '#22e6ff', shadow: null });
+  pixelPanel(ctx, x, y, w, h, { fill: jammed ? '#1c0b12' : '#0d1422', border: jammed ? THEME.bad : '#18223a', shadow: null });
 
-  drawText(ctx, jammed ? 'JAMMED' : 'TYPE', x + 16, cy, { s: 2, color: jammed ? '#ff8097' : DIM, baseline: 'middle' });
+  drawText(ctx, jammed ? 'jammed' : 'type', x + 16, cy, { s: 2.2, color: jammed ? '#ff8097' : '#5f6f8c', baseline: 'middle' });
   const bx = x + 92;
   drawText(ctx, state.buffer.toLowerCase(), bx, cy, { s: 4, color: THEME.typed, baseline: 'middle' });
   const bw = textWidth(state.buffer.toLowerCase(), 4);
@@ -39,7 +39,7 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
   ctx.fillRect(x + 262, y + 8, 2, h - 16);
 
   if (lit.length === 0) {
-    drawText(ctx, 'Type a letter to lock on', x + 282, cy, { s: 2.4, color: DIM, baseline: 'middle' });
+    drawText(ctx, 'type a letter to lock on', x + 282, cy, { s: 2.4, color: '#44516e', baseline: 'middle' });
     return;
   }
   let cx = x + 282;
@@ -59,7 +59,7 @@ export function drawPerimeter(ctx, state) {
   const max = state.perimeterMax ?? CONFIG.perimeterMax;
   const step = 180 / max;
   const x = CONFIG.width - 24 - 180;
-  drawText(ctx, 'WALL', x - 12, 24, { s: 2, color: DIM, align: 'right', baseline: 'middle' });
+  drawText(ctx, 'wall', x - 12, 24, { s: 2.2, color: '#5f6f8c', align: 'right', baseline: 'middle' });
   for (let i = 0; i < max; i++) {
     const on = i < state.perimeter;
     ctx.fillStyle = on ? THEME.bad : '#1d2740';
@@ -72,28 +72,28 @@ export { chip };
 /** Top-left stats on one row, plus a thin wave progress line along the bottom of the strip. */
 export function drawTopBar(ctx, state) {
   const items = [
-    ['WAVE', String(state.wave)],
-    ['WPM', String(wpm(state.stats.correct, state.runMs))],
-    ['ACC', `${accuracy(state.stats.correct, state.stats.total)}%`],
-    ['COMBO', `x${state.combo}`],
-    ['SCORE', String(state.score)],
+    ['wave', String(state.wave)],
+    ['wpm', String(wpm(state.stats.correct, state.runMs))],
+    ['acc', `${accuracy(state.stats.correct, state.stats.total)}%`],
+    ['combo', `x${state.combo}`],
+    ['score', String(state.score)],
   ];
   let x = 24;
   for (const [label, value] of items) {
-    drawText(ctx, label, x, 24, { s: 2, color: DIM, baseline: 'middle' });
-    x += textWidth(label, 2) + 8;
+    drawText(ctx, label, x, 24, { s: 2.2, color: '#5f6f8c', baseline: 'middle' });
+    x += textWidth(label, 2.2) + 8;
     drawText(ctx, value, x, 24, {
       s: 3.2,
-      color: label === 'COMBO' && state.combo >= 10 ? '#ffb020' : '#ffffff',
+      color: label === 'combo' && state.combo >= 10 ? '#ffb020' : '#ffffff',
       baseline: 'middle',
     });
     x += Math.max(textWidth(value, 3.2), 40) + 30;
   }
   const bw = CONFIG.width - 48;
-  ctx.fillStyle = '#1d2740';
-  ctx.fillRect(24, TOP_H - 8, bw, 4);
+  ctx.fillStyle = '#151d2e';
+  ctx.fillRect(24, TOP_H - 6, bw, 2);
   ctx.fillStyle = '#22e6ff';
-  ctx.fillRect(24, TOP_H - 8, Math.floor(bw * Math.min(1, Math.max(0, state.waveProgress ?? 0))), 4);
+  ctx.fillRect(24, TOP_H - 6, Math.floor(bw * Math.min(1, Math.max(0, state.waveProgress ?? 0))), 2);
 }
 
 /** Overdrive charge on the bottom-left: fills as correct keys chain; flashes when ready (Space). */
@@ -101,7 +101,7 @@ export function drawOverdrive(ctx, state, nowMs) {
   const w = 230;
   const x = 24;
   const k = Math.min(1, state.streak / CONFIG.overdriveKeys);
-  drawText(ctx, state.overdriveReady ? 'OVERDRIVE READY: PRESS SPACE' : 'OVERDRIVE', x, BOTTOM_Y + 17, {
+  drawText(ctx, state.overdriveReady ? 'overdrive ready · press space' : 'overdrive', x, BOTTOM_Y + 17, {
     s: 2,
     color: state.overdriveReady ? '#ffb020' : DIM,
     baseline: 'middle',

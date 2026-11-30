@@ -43,3 +43,29 @@ test('a fading corpse draws without throwing', () => {
   createCodeSprites().draw(ctx, 'walker', { x: 50, y: 50, facing: Math.PI, frame: 0, lit: false, gold: false, fade: 0.5 });
   assert.ok(calls.length > 0);
 });
+
+test('a word finished with no mistake is perfect and scores 25% more; a typo inside the word spoils it', async () => {
+  const { createState, applyKey } = await import('../src/game/state.js');
+  const z = (id, word, y) => ({ id, word, x: 900, y, vx: 0, vy: 0, type: 'walker', knockback: 0 });
+  const a = createState();
+  a.zombies.push(z(1, 'DOG', 125));
+  const clean = [...'DOG'].map((c, i) => applyKey(a, c, i * 300)).at(-1);
+  assert.equal(clean.perfect, true);
+  const b = createState();
+  b.zombies.push(z(1, 'DOG', 125));
+  applyKey(b, 'D', 0);
+  applyKey(b, 'Q', 300);
+  const spoiled = [...'OG'].map((c, i) => applyKey(b, c, 1000 + i * 300)).at(-1);
+  assert.equal(spoiled.perfect, false);
+  assert.ok(clean.gain > spoiled.gain);
+});
+
+test('every correct key records when the soldier fired (for recoil and muzzle flash)', async () => {
+  const { createState, applyKey } = await import('../src/game/state.js');
+  const s = createState();
+  s.zombies.push({ id: 1, word: 'DOG', x: 900, y: 125, vx: 0, vy: 0, type: 'walker', knockback: 0 });
+  applyKey(s, 'D', 1234);
+  assert.equal(s.lastShotMs, 1234);
+  applyKey(s, 'Q', 2000);
+  assert.equal(s.lastShotMs, 1234, 'a typo does not fire');
+});

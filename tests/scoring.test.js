@@ -24,12 +24,12 @@ test('a kill adds wordScore to the state score using the new combo', () => {
   s.zombies.push({ id: 1, word: 'DEAD', x: 0, y: 0, vx: 0, vy: 0, type: 'walker', knockback: 0 });
   for (const k of 'DEAD') applyKey(s, k, 0);
   assert.equal(s.combo, 1);
-  assert.equal(s.score, 4);
+  assert.equal(s.score, 5); // 4, x1.25 for a perfect word
 });
 
 test('a gold zombie scores double', () => {
   const s = createState();
   s.zombies.push({ id: 1, word: 'DEAD', x: 0, y: 0, vx: 0, vy: 0, type: 'walker', knockback: 0, gold: true });
   for (const k of 'DEAD') applyKey(s, k, 0);
-  assert.equal(s.score, 8);
+  assert.equal(s.score, 10); // 8, x1.25 for a perfect word
 });

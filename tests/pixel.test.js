@@ -38,10 +38,13 @@ test('drawText with a shadow draws the text twice', () => {
   assert.equal(ctx.calls.filter((c) => c[0] === 'fillText').length, 2);
 });
 
-test('pixelPanel fills shadow and body; drawSprite draws rectangles and flip mirrors the sprite', () => {
+test('pixelPanel is flat by default and adds a shadow only when asked; drawSprite flips', () => {
   const a = fakeCtx();
   pixelPanel(a, 0, 0, 100, 40, {});
-  assert.ok(a.calls.filter((c) => c[0] === 'fill').length >= 2);
+  assert.equal(a.calls.filter((c) => c[0] === 'fill').length, 1);
+  const b = fakeCtx();
+  pixelPanel(b, 0, 0, 100, 40, { shadow: 'rgba(0,0,0,0.3)' });
+  assert.equal(b.calls.filter((c) => c[0] === 'fill').length, 2);
   const l = fakeCtx();
   const r = fakeCtx();
   drawSprite(l, ['k.'], { k: '#000' }, 10, 10, 2, {});

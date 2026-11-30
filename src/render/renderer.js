@@ -37,7 +37,7 @@ function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold, danger = 
   const S = THEME.wordS;
   drawText(ctx, typed, startX, y, { s: S, color: THEME.typed, baseline: 'middle' });
   drawText(ctx, rest, startX + textWidth(typed, S), y, { s: S, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
-  if (gold) drawText(ctx, '2X', startX + textWidth(shown, S) + 12, y, { s: 3, color: '#ffc933', baseline: 'middle' });
+  if (gold) drawText(ctx, '2x', startX + textWidth(shown, S) + 12, y, { s: 2.4, color: '#ffc933', baseline: 'middle' });
   if (nextLetter) chip(ctx, x + w / 2 - 20, y, nextLetter);
   if (armor) {
     // armour pieces left: filled red, broken: dark
@@ -109,14 +109,24 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   }
 
   // The soldier slides to the lane of the locked zombie (otherwise the closest one) and shoots along it.
-  ctx.fillStyle = 'rgba(34,230,255,0.06)';
-  ctx.strokeStyle = '#22e6ff';
-  ctx.lineWidth = 3;
+  ctx.fillStyle = 'rgba(34,230,255,0.05)';
+  ctx.strokeStyle = 'rgba(34,230,255,0.45)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(tx, soldierY, 44, 0, Math.PI * 2);
+  ctx.arc(tx, soldierY, 42, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  sprites.draw(ctx, 'player', { x: tx, y: soldierY, facing: 0, frame: 0, lit: false, gold: false, colors: THEME.soldier });
+  // every correct key fires: a short recoil and a muzzle flash
+  const shot = Math.max(0, 1 - (nowMs - (state.lastShotMs ?? -1e9)) / 90);
+  sprites.draw(ctx, 'player', { x: tx - 5 * shot, y: soldierY, facing: 0, frame: 0, lit: false, gold: false, colors: THEME.soldier });
+  if (shot > 0) {
+    ctx.globalAlpha = shot;
+    ctx.fillStyle = THEME.laser;
+    ctx.beginPath();
+    ctx.arc(tx + 30, soldierY + 2, 5 + 7 * shot, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
 
   for (const z of state.zombies) {
     const isLit = litSet.has(z.id);

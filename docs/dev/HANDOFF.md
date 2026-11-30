@@ -115,3 +115,8 @@ Not in v1. Keep v1 ready for it:
 - Netlify: build command `node tools/build.js`, publish `dist`; needs `@netlify/blobs` (in package.json dependencies, installed by Netlify). Leaderboard only works on the deployed site.
 - Storage keys: deadkey.settings.v1, deadkey.history.v1, deadkey.daily.v1, deadkey.cosmetics.v1 (plus earlier ones).
 - Not yet verified in a browser: the progress charts with real data, a full daily run to the boss, posting a score online (needs the live site).
+
+## Update 2026-11-30 (minimal restyle)
+- Title screen redesigned (overlays.js): text-only list with an accent bar, header text links (buttons.js `kind: 'link'`, `links()`), one description line, faint walking zombie. Buttons are flat; only the primary action is solid cyan. pixelPanel has no drop shadow by default.
+- HUD labels lowercase and quieter; softer lanes and soldier zone; thin wave progress line.
+- Gameplay: perfect word bonus x1.25 (`state.wordClean`, result `perfect`), recoil + muzzle flash (`state.lastShotMs`). 230 tests pass.
