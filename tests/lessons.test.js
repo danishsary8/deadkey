@@ -117,7 +117,7 @@ test('progress survives a save and load, and damaged data gives a fresh start', 
 });
 
 test('keyboard: every letter has a finger and appears once in the rows', () => {
-  const letters = KEY_ROWS.join('');
+  const letters = KEY_ROWS.join('').replace(/[^A-Z]/g, '');
   assert.equal(letters.length, 26);
   assert.equal(new Set(letters).size, 26);
   for (const c of letters) assert.ok(FINGERS[c], c);

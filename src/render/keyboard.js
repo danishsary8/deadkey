@@ -1,4 +1,4 @@
-import { FINGER_COLORS, HOME_BUMPS, KEY_ROWS, ROW_OFFSET, fingerOf } from '../core/keyboard.js';
+import { FINGER_COLORS, KEY_ROWS, ROW_OFFSET, fingerOf, homeBumps } from '../core/keyboard.js';
 import { drawText } from './pixel.js';
 
 /** Pixel size of the keyboard for a given key width. */
@@ -15,6 +15,7 @@ export function drawKeyboard(ctx, x, y, { key = 38, gap = 6, allowed = null, foc
   const otherSet = new Set(others);
   KEY_ROWS.forEach((row, r) => {
     [...row].forEach((c, i) => {
+      if (c === '.') return; // not a letter key on this layout
       const kx = Math.round(x + (i + ROW_OFFSET[r]) * (key + gap));
       const ky = Math.round(y + r * (key + gap));
       const inPlay = !allowed || allowed.has(c);
@@ -35,7 +36,7 @@ export function drawKeyboard(ctx, x, y, { key = 38, gap = 6, allowed = null, foc
         align: 'center',
         baseline: 'middle',
       });
-      if (HOME_BUMPS.includes(c)) {
+      if (homeBumps().includes(c)) {
         ctx.fillStyle = isMain ? '#0a0e17' : '#5b6b8c';
         ctx.fillRect(kx + key / 2 - 6, ky + key - 7, 12, 2);
       }

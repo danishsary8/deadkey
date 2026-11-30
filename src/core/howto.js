@@ -1,3 +1,4 @@
+import { HOME_KEYS } from './keyboard.js';
 // Data for the "How to play" screens and small coaching helpers. Pure, no browser code.
 
 /** The animated hand guide: rest on the home row, then type a demo word, then loop. */
@@ -23,12 +24,16 @@ export function streakCallout(streak) {
   return null;
 }
 
-export const HOME_TIPS = [
-  'Rest your fingers on A S D F and J K L ;  Feel the small bumps on F and J.',
-  'Each finger owns the keys in its colour. Reach, press, then come back home.',
-  'Thumbs rest on the space bar. Keep your eyes on the screen, not your hands.',
-  'Aim for no mistakes first. Speed comes by itself.',
-];
+/** Habit tips; the home keys come from the active keyboard layout. */
+export function homeTips() {
+  const k = HOME_KEYS;
+  return [
+    `Rest your fingers on ${k.lp} ${k.lr} ${k.lm} ${k.li} and ${k.ri} ${k.rm} ${k.rr} ${k.rp}  Feel the small bumps on ${k.li} and ${k.ri}.`,
+    'Each finger owns the keys in its colour. Reach, press, then come back home.',
+    'Thumbs rest on the space bar. Keep your eyes on the screen, not your hands.',
+    'Aim for no mistakes first. Speed comes by itself.',
+  ];
+}
 
 export const RULES = [
   { key: 'brain', text: 'Type the word above a zombie to stop it.' },

@@ -8,9 +8,14 @@ export function createAudio() {
   let ctx = null;
   let master = null;
   let muted = false;
+  let musicMuted = false;
+  let musicGain = null;
 
   function ensure() {
-    if (ctx) return true;
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume?.(); // browsers start audio only after a key press
+      return true;
+    }
     const AC = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
     if (!AC) return false;
     try {
@@ -18,6 +23,9 @@ export function createAudio() {
       master = ctx.createGain();
       master.gain.value = muted ? 0 : 0.5;
       master.connect(ctx.destination);
+      musicGain = ctx.createGain();
+      musicGain.gain.value = musicMuted ? 0 : 0.18;
+      musicGain.connect(master);
       return true;
     } catch {
       return false;
@@ -59,7 +67,67 @@ export function createAudio() {
     src.start(t);
   }
 
+  // Background music: a small step sequencer (kick, hat, bass) scheduled ahead on the audio clock.
+  // Tempo rises with intensity (later waves, zombies near the wall).
+  const BASS = [55, 55, 65.41, 55, 73.42, 55, 65.41, 49];
+  let timer = null;
+  let step = 0;
+  let nextAt = 0;
+  let intensity = 0;
+  function voice(type, freq, at, dur, vol, slideTo) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, at);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, at + dur);
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g);
+    g.connect(musicGain);
+    o.start(at);
+    o.stop(at + dur + 0.02);
+  }
+  function schedule() {
+    const stepSec = 60 / (96 + 44 * intensity) / 2; // eighth notes, 96 to 140 bpm
+    while (nextAt < ctx.currentTime + 0.2) {
+      const s = step % 8;
+      if (s === 0 || s === 4) voice('sine', 120, nextAt, 0.18, 0.9, 40); // kick
+      if (s % 2 === 1) voice('square', 6000, nextAt, 0.03, 0.05 + 0.1 * intensity); // hat
+      voice('triangle', BASS[s] * (intensity > 0.6 && step % 16 >= 8 ? 1.5 : 1), nextAt, stepSec * 0.9, 0.35);
+      nextAt += stepSec;
+      step += 1;
+    }
+  }
+  const music = {
+    start() {
+      if (timer || !ensure()) return;
+      nextAt = ctx.currentTime + 0.05;
+      timer = setInterval(schedule, 50);
+    },
+    stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    },
+    setIntensity(v) {
+      intensity = Math.max(0, Math.min(1, v));
+    },
+  };
+
   return {
+    music,
+    /** A heavy hit for breaking boss armour. */
+    boss() {
+      if (!ensure()) return;
+      tone('sawtooth', 220, 0.3, 0.3, 55);
+      noise(0.3, 0.5, 2000);
+    },
+    setMusicMuted(m) {
+      musicMuted = m;
+      if (musicGain) musicGain.gain.value = m ? 0 : 0.18;
+    },
+    get musicMuted() {
+      return musicMuted;
+    },
     /** A rising blip: the pitch climbs with each correct letter of a word. */
     key(ladderIndex) {
       if (!ensure()) return;

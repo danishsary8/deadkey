@@ -8,9 +8,21 @@ export function stepParticles(particles, dtSec) {
     const age = p.age + dtSec;
     if (age >= p.life) continue;
     const drag = Math.exp(-3 * dtSec);
-    out.push({ ...p, age, x: p.x + p.vx * dtSec, y: p.y + p.vy * dtSec, vx: p.vx * drag, vy: p.vy * drag });
+    const vy = p.g ? p.vy + p.g * dtSec : p.vy * drag; // chunks with gravity fall instead of drifting
+    out.push({ ...p, age, x: p.x + p.vx * dtSec, y: p.y + p.vy * dtSec, vx: p.vx * drag, vy });
   }
   return out;
+}
+
+/** Chunky pieces that pop up and fall: a zombie breaking apart. */
+export function spawnDebris(rng, x, y, colors, n = 10) {
+  const ps = [];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (rng() - 0.5) * 2.2;
+    const v = 180 + rng() * 220;
+    ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1100, age: 0, life: 0.55 + rng() * 0.35, color: colors[i % colors.length], size: 6 + rng() * 6 });
+  }
+  return ps;
 }
 
 /** A radial burst of n sparks. */

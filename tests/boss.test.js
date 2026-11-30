@@ -35,6 +35,7 @@ test('the boss spawns first and carries the rest of its phrase', () => {
   r.tick(10, s);
   const boss = s.zombies[0];
   assert.equal(boss.type, 'boss');
+  assert.equal(boss.y, CONFIG.laneYs[2], 'the boss walks the middle lane');
   assert.ok(boss.phrase.length >= 2);
   assert.equal(boss.armor, boss.phrase.length + 1);
   for (let i = 0; i < 40; i++) r.tick(100000, s);

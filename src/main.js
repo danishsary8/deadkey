@@ -21,12 +21,19 @@ import { accuracy, wpm } from './core/scoring.js';
 import { deserializeProfile, loadProfile, saveProfile, serializeProfile, weakKeys } from './core/training.js';
 import { createTutorial, deserializeTutorial, serializeTutorial, tutorialHint, tutorialOnKey } from './game/tutorial.js';
 import { createAudio } from './audio/audio.js';
-import { decayTrauma, drawParticles, floatText, shakeOffset, spawnBurst, stepParticles } from './render/effects.js';
+import { decayTrauma, drawParticles, floatText, shakeOffset, spawnBurst, spawnDebris, stepParticles } from './render/effects.js';
 import { drawText, textWidth } from './render/pixel.js';
 import { drawHowTo } from './render/howto.js';
 import { buttonAt, buttonsFor, drawButtons } from './render/buttons.js';
 import { HOWTO_PAGES, streakCallout } from './core/howto.js';
 import { isBossWave } from './data/bosses.js';
+import { loadSettings, saveSettings, changeSetting, SETTING_ROWS } from './core/settings.js';
+import { setLayout } from './core/keyboard.js';
+import { localizeLessons } from './core/lessons.js';
+import { applyTheme } from './render/theme.js';
+import { drawSettings, settingsRects } from './render/settingsScreen.js';
+import { comboTier } from './core/scoring.js';
+import { createCodeSprites } from './render/characters.js';
 import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -78,7 +85,7 @@ let report = null;
 let particles = [];
 let trauma = 0;
 let hitStopUntil = 0; // real-time ms: a tiny freeze on kills (game-feel hit-stop)
-let reduceFx = false;
+let reduceFx = false; // no shake or freeze frames (screen shake off, or reduce motion on)
 const audio = createAudio();
 const KILL_COLOR = { walker: '#3ddc84', runner: '#ff3b5c', brute: '#8fa0ba', bomber: '#ff9f1a', boss: '#ff3b5c' };
 let bannerUntil = 0; // real-time ms while the BOSS WAVE banner shows
@@ -91,6 +98,9 @@ function freshSurvival() {
   overAt = 0;
   particles = [];
   director = createWaveDirector({ rng, makePicker, startWave: state.mode.startWave ?? 1 });
+}
+function bossBannerAtStart() {
+  if (isBossWave(state.wave)) bannerUntil = performance.now() + READY_MS + 2600;
 }
 function restart() {
   freshSurvival();
@@ -162,6 +172,7 @@ function chooseMode(i) {
 }
 function startSurvival() {
   freshSurvival();
+  bossBannerAtStart();
   flow.send('start');
 }
 function openLessons() {
@@ -207,18 +218,46 @@ function quitRun() {
     flow.send('toLessons');
   } else flow.send('quit');
 }
+// Settings: loaded once, applied everywhere, saved on every change.
+let settings = loadSettings(storage);
+let settingsSel = 0;
+function applySettings() {
+  audio.setMuted(!settings.sound);
+  audio.setMusicMuted(!settings.music);
+  reduceFx = !settings.shake || settings.reduceMotion;
+  applyTheme(settings);
+  setLayout(settings.layout);
+  localizeLessons();
+}
+function updateSetting(id, dir = 1) {
+  settings = changeSetting(settings, id, dir);
+  saveSettings(storage, settings);
+  applySettings();
+}
+applySettings();
 function toggleSound() {
-  audio.setMuted(!audio.muted);
+  updateSetting('sound');
 }
 function toggleShake() {
-  reduceFx = !reduceFx;
+  updateSetting('shake');
 }
+function toggleMusic() {
+  updateSetting('music');
+}
+
+// Juice: zombies that just died fade and squash for a moment; combo meter pulse; screen flash.
+const sprites = createCodeSprites();
+let corpses = [];
+let comboPulseAt = 0;
+let flashUntil = 0;
+const DEBRIS = { walker: ['#3ddc84', '#5b6b8c'], runner: ['#ff3b5c', '#8a2b3a'], brute: ['#8fa0ba', '#4a5670'], bomber: ['#ff9f1a', '#5b3a12'], boss: ['#ff3b5c', '#8fa0ba', '#ffc933'] };
 
 /** What the buttons on the current screen need to know. */
 function screenInfo() {
   return {
     muted: audio.muted,
-    shake: !reduceFx,
+    shake: settings.shake,
+    musicOff: !settings.music,
     modeName: MODES[MODE_ORDER[modeSel]]?.name,
     lessonNumber: LESSONS[lessonSel]?.id,
     lessonOpen: isUnlocked(progress, lessonSel),
@@ -237,6 +276,12 @@ function press(id) {
   const st = flow.state;
   if (id === 'sound') return toggleSound();
   if (id === 'shake') return toggleShake();
+  if (id === 'music') return toggleMusic();
+  if (id === 'settings') {
+    settingsSel = 0;
+    return flow.send('settings');
+  }
+  if (st === 'settings' && id === 'back') return flow.send('back');
   if (st === 'modes') {
     if (id === 'back') flow.send('back');
     else if (id === 'play') chooseMode(modeSel);
@@ -307,6 +352,12 @@ function cycleMode(dir) {
 attachInput(window, (key) => {
   if (flow.state === 'menu') {
     if (key === 'Enter') [openLessons, openModes, () => openHowTo('menu')][menuIndex]();
+    else if (key === 'S') press('settings');
+    return;
+  }
+  if (flow.state === 'settings') {
+    if (key === 'Escape') press('back');
+    else if (key === 'Enter' || key === ' ') updateSetting(SETTING_ROWS[settingsSel].id);
     return;
   }
   if (flow.state === 'modes') {
@@ -379,6 +430,7 @@ function onTypingResult(res) {
     }
     const cheer = (res.kind === 'advance' || res.kind === 'kill') && streakCallout(state.streak);
     if (cheer) {
+      flashUntil = performance.now() + 160;
       particles.push({ ...floatText(CONFIG.width / 2 + 60, CONFIG.turret.y - 120, cheer, '#ffd37a'), big: true, life: 1.2, vy: -40 });
       audio.key(12);
     }
@@ -403,6 +455,9 @@ function onTypingResult(res) {
         particles.push({ ...floatText(res.at.x, res.at.y - 110, 'BOSS DOWN!', '#ffc933'), big: true, life: 1.6, vy: -30 });
         trauma = 1;
       }
+      corpses.push({ kind: res.type, x: res.at.x, y: res.at.y, t0: performance.now() });
+      particles.push(...spawnDebris(rng, res.at.x, res.at.y, DEBRIS[res.type] ?? DEBRIS.walker, res.type === 'boss' ? 24 : 10));
+      comboPulseAt = performance.now();
       const color = res.gold ? '#ffc933' : KILL_COLOR[res.type] ?? '#fff';
       particles.push(...spawnBurst(rng, res.at.x, res.at.y, color, res.blastIds ? 36 : 16, res.blastIds ? 420 : 240));
       particles.push(floatText(res.at.x, res.at.y - 30, `+${res.gain ?? 0}`, res.gold ? '#ffc933' : '#e8f1ff'));
@@ -420,6 +475,13 @@ function onTypingResult(res) {
 startLoop({
   update(dt) {
     particles = stepParticles(particles, dt);
+    if (settings.reduceMotion && particles.length > 30) particles = particles.slice(-30);
+    // music plays only during a run; it speeds up in later waves and when a zombie is close
+    if (flow.state === 'playing' && settings.music && settings.sound) {
+      audio.music.start();
+      const near = state.zombies.some((z) => z.vx < 0 && (z.x - CONFIG.breachX) / -z.vx < 2.5);
+      audio.music.setIntensity((state.wave - 1) / 12 + (near ? 0.35 : 0));
+    } else audio.music.stop();
     trauma = decayTrauma(trauma, dt);
     if (flow.state === 'playing' && state.perimeter <= 0 && state.lesson) {
       finishLesson(false);
@@ -515,6 +577,10 @@ function drawScreen() {
       drawModeSelect(ctx, modeSel, bests, t, hoverCard('modes'));
       return;
     }
+    if (flow.state === 'settings') {
+      drawSettings(ctx, settings, settingsSel, hoverCard('settings'));
+      return;
+    }
     if (flow.state === 'lessons') {
       drawLessons(ctx, progress, lessonSel, hoverCard('lessons'));
       return;
@@ -536,14 +602,15 @@ function drawScreen() {
     ctx.save();
     ctx.translate(sh.x, sh.y);
     drawFrame(ctx, state, performance.now());
+    corpses = corpses.filter((c) => t - c.t0 < 320);
+    for (const c of corpses) sprites.draw(ctx, c.kind, { x: c.x, y: c.y, facing: Math.PI, frame: 0, lit: false, gold: false, fade: (t - c.t0) / 320 });
     drawParticles(ctx, particles);
     ctx.restore();
-    if (!state.lesson) drawText(ctx, `F2 SOUND ${audio.muted ? 'OFF' : 'ON'}  F3 SHAKE ${reduceFx ? 'OFF' : 'ON'}`, CONFIG.width - 24, CONFIG.height - 52, {
-      s: 2,
-      color: '#6f7f9c',
-      align: 'right',
-      baseline: 'middle',
-    });
+    if (!state.lesson) drawComboMeter(t);
+    if (t < flashUntil) {
+      ctx.fillStyle = `rgba(34,230,255,${0.12 * ((flashUntil - t) / 160)})`;
+      ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
+    }
     if (flow.state === 'playing' && !state.lesson) {
       const hint = tutorialHint(tutorial, state, performance.now());
       // tips live in the bottom strip under the buffer panel so they never cover a zombie
@@ -554,6 +621,20 @@ function drawScreen() {
     if (flow.state === 'paused') drawPause(ctx);
     if (flow.state === 'upgrade') drawUpgradeScreen(ctx, pick, state.wave, performance.now(), hoverCard('upgrade'));
     if (flow.state === 'report') drawReportScreen(ctx, report);
+}
+
+/** Bottom-right combo meter: the number grows and changes colour by tier, and pulses on each kill. */
+function drawComboMeter(t) {
+  const tier = comboTier(state.combo);
+  const x = CONFIG.width - 140;
+  const y = CONFIG.height - 40;
+  if (!tier) {
+    drawText(ctx, 'Esc: pause', CONFIG.width - 24, y, { s: 2, color: '#56657f', align: 'right', baseline: 'middle' });
+    return;
+  }
+  const pulse = Math.max(0, 1 - (t - comboPulseAt) / 220);
+  drawText(ctx, `x${state.combo}`, x, y - 4, { s: 4.2 + 1.4 * pulse, color: tier.color, align: 'center', baseline: 'middle', shadow: '#05070d' });
+  drawText(ctx, tier.label, x + 80, y - 4, { s: 2.2, color: tier.color, align: 'left', baseline: 'middle' });
 }
 
 /** Red BOSS WAVE warning across the field when a boss wave starts. */
@@ -588,6 +669,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     toggleShake();
   }
+  if (e.key === 'F4') {
+    e.preventDefault();
+    toggleMusic();
+  }
 });
 
 // Pause when the window loses focus or the tab is hidden; resume with Enter or a click.
@@ -602,7 +687,7 @@ function toCanvas(e) {
   return { x: ((e.clientX - r.left) * CONFIG.width) / r.width, y: ((e.clientY - r.top) * CONFIG.height) / r.height };
 }
 function cardAt(stateName, p) {
-  const rects = stateName === 'menu' ? menuRects() : stateName === 'modes' ? modeRects() : stateName === 'upgrade' ? upgradeCardRects() : stateName === 'lessons' ? lessonCardRects() : [];
+  const rects = stateName === 'menu' ? menuRects() : stateName === 'modes' ? modeRects() : stateName === 'settings' ? settingsRects() : stateName === 'upgrade' ? upgradeCardRects() : stateName === 'lessons' ? lessonCardRects() : [];
   return rects.findIndex((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y - 4 && p.y <= r.y + r.h);
 }
 function hoverCard(stateName) {
@@ -629,6 +714,9 @@ canvas.addEventListener('click', (e) => {
     else openModes();
   } else if (flow.state === 'modes') {
     chooseMode(i);
+  } else if (flow.state === 'settings') {
+    settingsSel = i;
+    updateSetting(SETTING_ROWS[i].id);
   } else if (flow.state === 'lessons') {
     lessonSel = i;
     openLesson(i);
@@ -647,6 +735,11 @@ window.addEventListener('keydown', (e) => {
     else if (e.key === '1' || e.key === '2' || e.key === '3') menuIndex = Number(e.key) - 1;
     else if (e.key === 'ArrowLeft') cycleMode(-1);
     else if (e.key === 'ArrowRight') cycleMode(1);
+  } else if (flow.state === 'settings') {
+    if (e.key === 'ArrowUp') settingsSel = Math.max(0, settingsSel - 1);
+    else if (e.key === 'ArrowDown') settingsSel = Math.min(SETTING_ROWS.length - 1, settingsSel + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') updateSetting(SETTING_ROWS[settingsSel].id, e.key === 'ArrowLeft' ? -1 : 1);
+    if (e.key.startsWith('Arrow')) e.preventDefault();
   } else if (flow.state === 'modes') {
     if (e.key === 'ArrowUp') modeSel = Math.max(0, modeSel - 1);
     else if (e.key === 'ArrowDown') modeSel = Math.min(MODE_ORDER.length - 1, modeSel + 1);

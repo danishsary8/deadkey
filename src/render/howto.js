@@ -1,14 +1,13 @@
 import { CONFIG } from '../config.js';
-import { FINGER_COLORS, HOME_KEYS, fingerOf, fingerHint } from '../core/keyboard.js';
-import { HAND_DEMO, HOME_TIPS, HOWTO_PAGES, RULES, demoFrame } from '../core/howto.js';
+import { FINGER_COLORS, HOME_KEYS, KEY_ROWS, fingerOf, fingerHint, homeBumps } from '../core/keyboard.js';
+import { HAND_DEMO, HOWTO_PAGES, RULES, demoFrame, homeTips } from '../core/howto.js';
 import { drawText, pixelPanel } from './pixel.js';
 import { wrapLines } from './lessonScreens.js';
 
 const W = CONFIG.width;
 const DIM = '#8fa0ba';
 
-// The guide keyboard includes ';' because the right pinky rests there.
-const ROWS = ['QWERTYUIOP', 'ASDFGHJKL;', 'ZXCVBNM'];
+
 const OFFSET = [0, 0.5, 1.5];
 const K = 58;
 const STEP = 66;
@@ -18,12 +17,12 @@ const SPACE = { x: X0 + 3 * STEP, y: Y0 + 3 * STEP, w: 5.5 * STEP - (STEP - K), 
 const PALM_Y = 430;
 const FINGER_ORDER = ['lp', 'lr', 'lm', 'li', 'ri', 'rm', 'rr', 'rp'];
 
-const fingerFor = (c) => (c === ';' ? 'rp' : fingerOf(c));
+const fingerFor = (c) => fingerOf(c);
 
 /** Centre of a key on the guide keyboard. */
 function keyPos(c) {
-  for (let r = 0; r < ROWS.length; r++) {
-    const i = ROWS[r].indexOf(c);
+  for (let r = 0; r < KEY_ROWS.length; r++) {
+    const i = KEY_ROWS[r].indexOf(c);
     if (i >= 0) return { x: X0 + (i + OFFSET[r]) * STEP + K / 2, y: Y0 + r * STEP + K / 2 };
   }
   return null;
@@ -36,8 +35,9 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function drawGuideKeyboard(ctx, press, reach) {
-  ROWS.forEach((row, r) => {
+  KEY_ROWS.forEach((row, r) => {
     [...row].forEach((c, i) => {
+      if (c === '.') return;
       const x = X0 + (i + OFFSET[r]) * STEP;
       const y = Y0 + r * STEP;
       const tint = FINGER_COLORS[fingerFor(c)];
@@ -56,7 +56,7 @@ function drawGuideKeyboard(ctx, press, reach) {
         align: 'center',
         baseline: 'middle',
       });
-      if (c === 'F' || c === 'J') {
+      if (homeBumps().includes(c)) {
         ctx.fillStyle = hot ? '#0a0e17' : tint;
         ctx.fillRect(x + K / 2 - 8, y + K - 10 + (hot ? 3 : 0), 16, 3);
       }
@@ -165,10 +165,11 @@ function drawHandsPage(ctx, nowMs) {
 
   const hint = press ? fingerHint(press).replace(/^.:/, `${press.toLowerCase()}:`) : 'Resting on the home row';
   drawText(ctx, hint, W / 2, 540, { s: 3.4, color: press ? FINGER_COLORS[fingerFor(press)] : '#ffffff', align: 'center', baseline: 'middle' });
-  [HOME_TIPS[0], HOME_TIPS[1]].forEach((t, i) => drawText(ctx, t, W / 2, 580 + i * 28, { s: 2.3, color: DIM, align: 'center', baseline: 'middle' }));
+  const tips = homeTips();
+  [tips[0], tips[1]].forEach((t, i) => drawText(ctx, t, W / 2, 580 + i * 28, { s: 2.3, color: DIM, align: 'center', baseline: 'middle' }));
   // the other two habits sit in the right margin beside the keyboard
   let y = 156;
-  for (const t of [HOME_TIPS[2], HOME_TIPS[3]]) {
+  for (const t of [tips[2], tips[3]]) {
     for (const line of wrapLines(t, 2.2, 240)) {
       drawText(ctx, line, 1010, y, { s: 2.2, color: DIM });
       y += 24;

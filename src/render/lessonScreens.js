@@ -1,3 +1,4 @@
+import { THEME } from './theme.js';
 import { CONFIG } from '../config.js';
 import { LESSONS, allowedSet, isUnlocked, starsOf, totalStars } from '../core/lessons.js';
 import { drawKeyboard, drawStar, keyboardSize } from './keyboard.js';
@@ -128,10 +129,10 @@ export function drawLessonBottom(ctx, state, targets, nowMs) {
   drawText(ctx, 'Typing', 28, y + 26, { s: 2.2, color: DIM, baseline: 'middle' });
   const buf = state.buffer.toLowerCase();
   const flash = state.lastTypo && nowMs - state.lastTypo.atMs < 500;
-  drawText(ctx, buf, 28, y + 70, { s: 5, color: '#39ff88', baseline: 'middle' });
+  drawText(ctx, buf, 28, y + 70, { s: 5, color: THEME.typed, baseline: 'middle' });
   drawText(ctx, flash ? state.lastTypo.key.toLowerCase() : '_', 28 + textWidth(buf, 5) + 3, y + 70, {
     s: 5,
-    color: flash ? '#ff3b5c' : '#e8f1ff',
+    color: flash ? THEME.bad : '#e8f1ff',
     baseline: 'middle',
   });
   const key = 38;

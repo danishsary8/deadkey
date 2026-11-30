@@ -30,3 +30,11 @@ test('spawnPosition skips a lane whose last zombie is still at the entrance', ()
   const busy = { x: CONFIG.spawnX, y: CONFIG.laneYs[2] };
   for (let seed = 1; seed <= 100; seed++) assert.notEqual(spawnPosition(createRng(seed), [busy]).y, CONFIG.laneYs[2]);
 });
+
+test('while a boss is alive, new zombies avoid its lane and the lanes next to it', () => {
+  const boss = { type: 'boss', x: 900, y: CONFIG.laneYs[2] };
+  for (let seed = 1; seed <= 60; seed++) {
+    const y = spawnPosition(createRng(seed), [boss]).y;
+    assert.ok([CONFIG.laneYs[0], CONFIG.laneYs[4]].includes(y), `seed ${seed}: ${y}`);
+  }
+});

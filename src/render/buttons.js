@@ -20,10 +20,9 @@ const primary = (id, label, w = 280, key = 'Enter') => btn(id, label, RIGHT - w,
 export function buttonsFor(screen, info = {}) {
   switch (screen) {
     case 'menu':
-      return [
-        btn('shake', `Shake: ${info.shake ? 'on' : 'off'}`, RIGHT - 340, 22, 160, { h: 40, key: 'F3', kind: 'small' }),
-        btn('sound', `Sound: ${info.muted ? 'off' : 'on'}`, RIGHT - 166, 22, 166, { h: 40, key: 'F2', kind: 'small' }),
-      ];
+      return [btn('settings', 'Settings', RIGHT - 170, 22, 170, { h: 40, key: 'S', kind: 'small' })];
+    case 'settings':
+      return [back('Menu')];
     case 'modes':
       return [back('Menu'), primary('play', `Play ${info.modeName ?? ''}`.trim(), 300)];
     case 'lessons':
@@ -56,8 +55,9 @@ export function buttonsFor(screen, info = {}) {
         btn('resume', 'Resume', x, 300, 340, { key: 'Enter', kind: 'primary', h: 54 }),
         btn('restart', info.lesson ? 'Restart lesson' : 'Restart run', x, 366, 340, { key: 'R', h: 54 }),
         btn('quit', info.lesson ? 'Back to lessons' : 'Quit to menu', x, 432, 340, { key: 'Q', h: 54, kind: 'danger' }),
-        btn('sound', `Sound: ${info.muted ? 'off' : 'on'}`, x, 512, 164, { key: 'F2', kind: 'small', h: 40 }),
-        btn('shake', `Shake: ${info.shake ? 'on' : 'off'}`, x + 176, 512, 164, { key: 'F3', kind: 'small', h: 40 }),
+        btn('sound', `Sound ${info.muted ? 'off' : 'on'}`, x, 512, 108, { kind: 'small', h: 40 }),
+        btn('music', `Music ${info.musicOff ? 'off' : 'on'}`, x + 116, 512, 108, { kind: 'small', h: 40 }),
+        btn('shake', `Shake ${info.shake ? 'on' : 'off'}`, x + 232, 512, 108, { kind: 'small', h: 40 }),
       ];
     }
     case 'report':

@@ -1,5 +1,6 @@
 const TRANSITIONS = {
-  menu: { start: 'playing', learn: 'lessons', howto: 'howto', modes: 'modes' },
+  menu: { start: 'playing', learn: 'lessons', howto: 'howto', modes: 'modes', settings: 'settings' },
+  settings: { back: 'menu' },
   modes: { start: 'playing', back: 'menu' },
   howto: { back: 'menu', toLessons: 'lessons', toIntro: 'intro' },
   lessons: { back: 'menu', open: 'intro', howto: 'howto' },

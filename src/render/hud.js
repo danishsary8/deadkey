@@ -1,3 +1,4 @@
+import { THEME } from './theme.js';
 import { CONFIG } from '../config.js';
 import { accuracy, wpm } from '../core/scoring.js';
 import { drawText, pixelPanel, textWidth } from './pixel.js';
@@ -25,14 +26,14 @@ export function drawBufferPanel(ctx, state, lit, nextKeyMap, words, nowMs) {
   const h = 46;
   const cy = y + h / 2;
   const jammed = nowMs < state.jamUntilMs;
-  pixelPanel(ctx, x, y, w, h, { fill: jammed ? '#240b14' : '#0b1324', border: jammed ? '#ff3b5c' : '#22e6ff', shadow: null });
+  pixelPanel(ctx, x, y, w, h, { fill: jammed ? '#240b14' : '#0b1324', border: jammed ? THEME.bad : '#22e6ff', shadow: null });
 
   drawText(ctx, jammed ? 'JAMMED' : 'TYPE', x + 16, cy, { s: 2, color: jammed ? '#ff8097' : DIM, baseline: 'middle' });
   const bx = x + 92;
-  drawText(ctx, state.buffer.toLowerCase(), bx, cy, { s: 4, color: '#39ff88', baseline: 'middle' });
+  drawText(ctx, state.buffer.toLowerCase(), bx, cy, { s: 4, color: THEME.typed, baseline: 'middle' });
   const bw = textWidth(state.buffer.toLowerCase(), 4);
   const flash = state.lastTypo && nowMs - state.lastTypo.atMs < 500;
-  drawText(ctx, flash ? state.lastTypo.key.toLowerCase() : '_', bx + bw + 2, cy, { s: 4, color: flash ? '#ff3b5c' : '#e8f1ff', baseline: 'middle' });
+  drawText(ctx, flash ? state.lastTypo.key.toLowerCase() : '_', bx + bw + 2, cy, { s: 4, color: flash ? THEME.bad : '#e8f1ff', baseline: 'middle' });
 
   ctx.fillStyle = '#1f3355';
   ctx.fillRect(x + 262, y + 8, 2, h - 16);
@@ -61,7 +62,7 @@ export function drawPerimeter(ctx, state) {
   drawText(ctx, 'WALL', x - 12, 24, { s: 2, color: DIM, align: 'right', baseline: 'middle' });
   for (let i = 0; i < max; i++) {
     const on = i < state.perimeter;
-    ctx.fillStyle = on ? '#ff3b5c' : '#1d2740';
+    ctx.fillStyle = on ? THEME.bad : '#1d2740';
     ctx.fillRect(Math.round(x + i * step), 14, Math.max(4, Math.round(step) - 3), 20);
   }
 }

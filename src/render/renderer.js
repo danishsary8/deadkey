@@ -1,3 +1,4 @@
+import { THEME } from './theme.js';
 import { CONFIG } from '../config.js';
 import { litIds, nextKeys } from '../core/matcher.js';
 import { createCodeSprites } from './characters.js';
@@ -8,41 +9,41 @@ import { drawGround } from './ground.js';
 import { drawText, pixelPanel, textWidth } from './pixel.js';
 import { BOTTOM_Y, TOP_H, chip, drawBufferPanel, drawOverdrive, drawPerimeter, drawTopBar } from './hud.js';
 
-const TYPED = '#39ff88';
 const UNTYPED = '#e8f1ff';
-const HALF = { walker: 32, runner: 24, brute: 40, bomber: 32, boss: 78 };
+const HALF = { walker: 32, runner: 24, brute: 40, bomber: 32, boss: 62 };
 
-const BADGE_H = 38;
+const badgeH = () => Math.round(THEME.wordS * 12.7); // 38 px normally, taller for bigger words
 let soldierY = CONFIG.turret.y; // render-only: the soldier glides between lanes
 let lastRenderMs = 0;
 
 function badgeWidth(word, nextLetter) {
-  return textWidth(word, 3) + 24 + (nextLetter ? 30 : 0);
+  return textWidth(word, THEME.wordS) + 24 + (nextLetter ? 30 : 0);
 }
 
 function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold, danger = 0, armor = null) {
   const pips = armor ? armor.max * 12 + 8 : 0;
   const w = badgeWidth(word.toLowerCase(), nextLetter) + (gold ? 40 : 0) + pips;
-  const h = BADGE_H;
+  const h = badgeH();
   // danger (0..1): this zombie reaches the wall within about two seconds, so the badge turns red and pulses
   pixelPanel(ctx, x - w / 2, y - h / 2, w, h, {
-    fill: danger > 0 && !isLit ? `rgba(70,12,24,${0.6 + 0.4 * danger})` : '#0a0e17',
-    border: isLit ? '#22e6ff' : danger > 0 ? '#ff3b5c' : gold ? '#ffc933' : '#3a4a6b',
+    fill: danger > 0 && !isLit ? `rgba(${THEME.badFill},${0.6 + 0.4 * danger})` : '#0a0e17',
+    border: isLit ? '#22e6ff' : danger > 0 ? THEME.bad : gold ? '#ffc933' : '#3a4a6b',
     u: 3,
   });
   const startX = x - w / 2 + 12;
   const shown = word.toLowerCase();
   const typed = shown.slice(0, typedLen);
   const rest = shown.slice(typedLen);
-  drawText(ctx, typed, startX, y, { s: 3, color: TYPED, baseline: 'middle' });
-  drawText(ctx, rest, startX + textWidth(typed, 3), y, { s: 3, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
-  if (gold) drawText(ctx, '2X', startX + textWidth(shown, 3) + 12, y, { s: 3, color: '#ffc933', baseline: 'middle' });
+  const S = THEME.wordS;
+  drawText(ctx, typed, startX, y, { s: S, color: THEME.typed, baseline: 'middle' });
+  drawText(ctx, rest, startX + textWidth(typed, S), y, { s: S, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
+  if (gold) drawText(ctx, '2X', startX + textWidth(shown, S) + 12, y, { s: 3, color: '#ffc933', baseline: 'middle' });
   if (nextLetter) chip(ctx, x + w / 2 - 20, y, nextLetter);
   if (armor) {
     // armour pieces left: filled red, broken: dark
-    const px0 = startX + textWidth(shown, 3) + 10;
+    const px0 = startX + textWidth(shown, THEME.wordS) + 10;
     for (let i = 0; i < armor.max; i++) {
-      ctx.fillStyle = i < armor.left ? '#ff3b5c' : '#2a3550';
+      ctx.fillStyle = i < armor.left ? THEME.bad : '#2a3550';
       ctx.fillRect(px0 + i * 12, y - 5, 8, 10);
     }
   }
@@ -130,7 +131,7 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
         x: z.x,
         y: z.y - (HALF[z.type] ?? 24) - 22,
         w: badgeWidth(z.word, nextMap.get(z.id)) + (z.gold ? 40 : 0) + (z.armorMax ? z.armorMax * 12 + 8 : 0),
-        h: BADGE_H,
+        h: badgeH(),
       },
       field,
     ),

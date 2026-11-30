@@ -30,9 +30,9 @@ function brackets(ctx, x, y, hw, hh, color) {
 export function createCodeSprites() {
   return {
     /** Draws one character centred at (x, y); flips to look toward `facing`. */
-    draw(ctx, kind, { x, y, facing, frame, lit, gold, pop = 0 }) {
-      // the boss is a brute drawn twice as big
-      const spec = kind === 'boss' ? { ...SPRITES.brute, ps: SPRITES.brute.ps * 2 } : SPRITES[kind] ?? SPRITES.walker;
+    draw(ctx, kind, { x, y, facing, frame, lit, gold, pop = 0, fade = 0 }) {
+      // the boss is a brute drawn 1.6x as big
+      const spec = kind === 'boss' ? { ...SPRITES.brute, ps: Math.round(SPRITES.brute.ps * 1.6) } : SPRITES[kind] ?? SPRITES.walker;
       const rows = spec.frames[frame % spec.frames.length];
       const h = rows.length * spec.ps;
       const w = rows[0].length * spec.ps;
@@ -45,7 +45,8 @@ export function createCodeSprites() {
       // squash-and-stretch pop when hit, anchored at the feet
       const feetY = y + h / 2;
       ctx.translate(x, feetY);
-      ctx.scale(1 + 0.2 * pop, 1 - 0.15 * pop);
+      if (fade > 0) ctx.globalAlpha *= 1 - fade; // dying: fade out while squashing flat
+      ctx.scale(1 + 0.2 * pop + 0.3 * fade, (1 - 0.15 * pop) * (1 - 0.85 * fade));
       ctx.translate(-x, -feetY);
       drawSprite(ctx, rows, PALETTE, x, feetY, spec.ps, { flip, id: `${kind}${frame % spec.frames.length}` });
       ctx.restore();

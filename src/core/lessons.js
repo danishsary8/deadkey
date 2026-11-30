@@ -1,3 +1,4 @@
+import { layoutLetter } from './keyboard.js';
 // The Learn campaign: 12 short zombie lessons that teach touch typing step by step.
 // Pure logic (no browser code): lesson data, word picking, stars and saved progress.
 import { WORDS } from '../data/words.js';
@@ -184,4 +185,17 @@ export function saveProgress(storage, progress) {
   } catch {
     // not saved
   }
+}
+
+// Lessons are written for QWERTY. For another layout, every letter is swapped for the letter at
+// the same physical position, so lesson 1 always teaches the left-hand home row.
+const ORIGINAL = LESSONS.map((l) => ({ focus: l.focus, allowed: l.allowed, tip: l.tip }));
+export function localizeLessons() {
+  const map = (str) => (str == null ? str : [...str].map((c) => (c >= 'A' && c <= 'Z' ? layoutLetter(c) : c)).join(''));
+  LESSONS.forEach((l, i) => {
+    const o = ORIGINAL[i];
+    l.focus = map(o.focus);
+    l.allowed = map(o.allowed);
+    l.tip = o.tip.replace(/\b[A-Z]\b/g, (c) => layoutLetter(c));
+  });
 }
