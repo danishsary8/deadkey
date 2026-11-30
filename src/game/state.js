@@ -14,6 +14,7 @@ export function createState() {
     perimeter: CONFIG.perimeterMax,
     score: 0,
     nextId: 1,
+    over: false,
   };
 }
 

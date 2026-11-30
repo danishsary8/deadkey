@@ -1,0 +1,95 @@
+import { CONFIG } from '../config.js';
+import { spawnPosition } from './spawner.js';
+
+export const BREATHING_MS = 3000;
+
+/**
+ * What a wave contains. Walkers only in wave 1, runners from wave 2, bombers
+ * from wave 3, brutes from wave 4 (designer's call). The mix always sums to count.
+ */
+export function waveSpec(wave) {
+  const count = Math.min(40, 6 + 2 * (wave - 1));
+  const bomber = wave >= 3 ? 1 + Math.floor((wave - 3) / 3) : 0;
+  const brute = wave >= 4 ? 1 + Math.floor((wave - 4) / 3) : 0;
+  const runner = wave >= 2 ? Math.floor(count * 0.3) : 0;
+  const walker = count - bomber - brute - runner;
+  return { count, mix: { walker, runner, brute, bomber }, spawnIntervalMs: Math.max(900, 2200 - 80 * (wave - 1)) };
+}
+
+/** Shuffles in place with the given rng (Fisher-Yates). */
+function shuffle(list, rng) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+/**
+ * Spawns one wave's zombies over time. pickWord(rng, type, liveWords) may
+ * return null; the spawn then waits and tries again on the next tick.
+ */
+export function createWaveRunner(spec, rng, pickWord) {
+  const queue = [];
+  for (const [type, n] of Object.entries(spec.mix)) for (let i = 0; i < n; i++) queue.push(type);
+  shuffle(queue, rng);
+  let acc = spec.spawnIntervalMs; // first zombie arrives on the first tick
+  const runner = {
+    spawned: 0,
+    get done() {
+      return runner.spawned >= spec.count;
+    },
+    tick(dtMs, state) {
+      if (runner.done) return;
+      acc += dtMs;
+      if (acc < spec.spawnIntervalMs) return;
+      const type = queue[runner.spawned];
+      const word = pickWord(rng, type, state.zombies.map((z) => z.word));
+      if (word === null) return;
+      const p = spawnPosition(rng, CONFIG.turret, CONFIG.spawnRadius);
+      state.zombies.push({ id: state.nextId++, word, x: p.x, y: p.y, vx: 0, vy: 0, type, knockback: 0 });
+      runner.spawned += 1;
+      acc = 0;
+    },
+  };
+  return runner;
+}
+
+/** A wave is clear when everything has spawned and nothing is left alive. */
+export function isWaveClear(runner, state) {
+  return runner.done && state.zombies.length === 0;
+}
+
+/**
+ * Runs the sequence of waves: spawn a wave, wait for it to be cleared, rest for
+ * BREATHING_MS, then start the next. update() returns { event } where event is
+ * 'waveClear' or 'waveStart' on the tick it happens.
+ */
+export function createWaveDirector({ rng, pickWord }) {
+  const d = {
+    wave: 1,
+    phase: 'spawning',
+    runner: createWaveRunner(waveSpec(1), rng, pickWord),
+    restMs: 0,
+    update(dtMs, state) {
+      if (d.phase === 'spawning') {
+        d.runner.tick(dtMs, state);
+        if (isWaveClear(d.runner, state)) {
+          d.phase = 'breathing';
+          d.restMs = 0;
+          return { event: 'waveClear' };
+        }
+        return {};
+      }
+      d.restMs += dtMs;
+      if (d.restMs >= BREATHING_MS) {
+        d.wave += 1;
+        d.phase = 'spawning';
+        d.runner = createWaveRunner(waveSpec(d.wave), rng, pickWord);
+        return { event: 'waveStart' };
+      }
+      return {};
+    },
+  };
+  return d;
+}

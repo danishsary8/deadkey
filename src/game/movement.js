@@ -49,5 +49,6 @@ export function stepZombies(state, dtSec) {
     removeZombie(state, id);
     state.perimeter = Math.max(0, state.perimeter - 1);
   }
+  if (state.perimeter === 0) state.over = true;
   return { breached };
 }
