@@ -32,7 +32,7 @@ function drawBadge(ctx, x, y, word, typedLen, isLit, nextLetter, gold) {
   const rest = shown.slice(typedLen);
   drawText(ctx, typed, startX, y, { s: 3, color: TYPED, baseline: 'middle' });
   drawText(ctx, rest, startX + textWidth(typed, 3), y, { s: 3, color: isLit ? UNTYPED : '#b7c4da', baseline: 'middle' });
-  if (gold) drawText(ctx, '2X', x - w / 2 + w - (nextLetter ? 58 : 30), y, { s: 3, color: '#ffc933', baseline: 'middle' });
+  if (gold) drawText(ctx, '2X', startX + textWidth(shown, 3) + 12, y, { s: 3, color: '#ffc933', baseline: 'middle' });
   if (nextLetter) chip(ctx, x + w / 2 - 20, y, nextLetter);
 }
 

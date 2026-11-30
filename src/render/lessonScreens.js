@@ -54,8 +54,8 @@ export function drawLessons(ctx, progress, selected, hover = -1) {
       shadow: null,
     });
     drawText(ctx, String(l.id), x + 18, y + 24, { s: 4.4, color: open ? '#22e6ff' : '#2a3550', baseline: 'middle' });
-    wrapLines(l.title, 2.6, w - 84).forEach((line, n) =>
-      drawText(ctx, line, x + 64, y + 22 + n * 24, { s: 2.6, color: open ? '#ffffff' : '#44516e', baseline: 'middle' }),
+    wrapLines(l.title, 2.6, w - 100).forEach((line, n) =>
+      drawText(ctx, line, x + 76, y + 22 + n * 24, { s: 2.6, color: open ? '#ffffff' : '#44516e', baseline: 'middle' }),
     );
     if (open) {
       const n = starsOf(progress, l);
