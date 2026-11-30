@@ -69,12 +69,12 @@ test('a typo resets the streak', () => {
   assert.equal(s.streak, 0);
 });
 
-test('fireOverdrive pushes every zombie out past the breach radius and clears ready', () => {
+test('fireOverdrive sends every zombie back to the right edge and clears ready', () => {
   const s = createState();
   s.overdriveReady = true;
   s.zombies.push(z(1, 'DEAD', CONFIG.turret.x + 50, CONFIG.turret.y), z(2, 'FISH', CONFIG.turret.x, CONFIG.turret.y));
   fireOverdrive(s);
-  for (const q of s.zombies) assert.ok(Math.hypot(q.x - CONFIG.turret.x, q.y - CONFIG.turret.y) >= CONFIG.breachRadius);
+  for (const q of s.zombies) assert.equal(q.x, CONFIG.spawnX);
   assert.equal(s.overdriveReady, false);
   assert.equal(s.streak, 0);
 });

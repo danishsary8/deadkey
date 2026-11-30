@@ -31,7 +31,7 @@ test('mix always sums to count; count never shrinks; spawn interval never grows 
   }
 });
 
-test('a wave runner spawns exactly the planned mix at the spawn radius with unique words', () => {
+test('a wave runner spawns exactly the planned mix at the right edge, in lanes with unique words', () => {
   const state = createState();
   const spec = { count: 4, mix: { walker: 2, runner: 1, brute: 0, bomber: 1 }, spawnIntervalMs: 100 };
   const runner = createWaveRunner(spec, createRng(3), pickPlaceholderWord);
@@ -41,7 +41,8 @@ test('a wave runner spawns exactly the planned mix at the spawn radius with uniq
   const types = state.zombies.map((z) => z.type).sort();
   assert.deepEqual(types, ['bomber', 'runner', 'walker', 'walker']);
   for (const z of state.zombies) {
-    assert.ok(Math.abs(Math.hypot(z.x - CONFIG.turret.x, z.y - CONFIG.turret.y) - CONFIG.spawnRadius) < 1e-6);
+    assert.equal(z.x, CONFIG.spawnX);
+    assert.ok(CONFIG.laneYs.includes(z.y));
   }
   assert.equal(new Set(state.zombies.map((z) => z.word)).size, 4);
 });
@@ -60,7 +61,7 @@ test('isWaveClear is false while a zombie lives or spawning continues, true when
 test('perimeter reaching zero ends the run', () => {
   const state = createState();
   state.perimeter = 1;
-  state.zombies.push({ id: 1, word: 'BRAIN', x: CONFIG.turret.x + CONFIG.breachRadius - 1, y: CONFIG.turret.y, vx: 0, vy: 0, type: 'walker', knockback: 0 });
+  state.zombies.push({ id: 1, word: 'BRAIN', x: CONFIG.breachX + 1, y: CONFIG.laneYs[2], vx: 0, vy: 0, type: 'walker', knockback: 0 });
   assert.equal(state.over, false);
   stepZombies(state, 1 / 60);
   assert.equal(state.perimeter, 0);

@@ -2,8 +2,9 @@ import { CONFIG } from '../config.js';
 import { removeZombie } from './state.js';
 import { ENEMY_TYPES } from './enemies.js';
 import { speedMultiplier } from '../core/mutations.js';
+import { nearestLaneY } from './spawner.js';
 
-/** Walking speed in px/s for an enemy type. */
+/** Walking speed in px/s for an enemy type (before wave and mode scaling). */
 export function speedFor(type) {
   return ENEMY_TYPES[type].speed;
 }
@@ -11,24 +12,18 @@ export function speedFor(type) {
 const SNAP_PX = 0.5;
 
 /**
- * Moves every zombie toward the turret, spends any knockback by pushing it
- * outward, and removes zombies that cross the breach line (each costs one
+ * Walks every zombie left along its lane, spends any knockback by pushing it
+ * back to the right, and removes zombies that reach the wall (each costs one
  * perimeter point, never below zero). Returns { breached: ids }.
  */
 export function stepZombies(state, dtSec) {
-  const { x: tx, y: ty } = CONFIG.turret;
   const tau = CONFIG.knockbackDecayMs / 1000 / 5;
   const breached = [];
 
   for (const z of state.zombies) {
-    const dx = tx - z.x;
-    const dy = ty - z.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const ux = dx / dist;
-    const uy = dy / dist;
-    const speed = speedFor(z.type) * (1 + CONFIG.speedPerWave * (state.wave - 1)) * state.mode.speed * speedMultiplier(state, z);
-    z.vx = ux * speed;
-    z.vy = uy * speed;
+    const speed = speedFor(z.type) * CONFIG.laneSpeedScale * (1 + CONFIG.speedPerWave * (state.wave - 1)) * state.mode.speed * speedMultiplier(state, z);
+    z.vx = -speed;
+    z.vy = 0;
 
     let push = 0;
     if (z.knockback > 0) {
@@ -40,10 +35,10 @@ export function stepZombies(state, dtSec) {
       }
     }
 
-    z.x += z.vx * dtSec - ux * push;
-    z.y += z.vy * dtSec - uy * push;
+    z.x += z.vx * dtSec + push;
+    z.y += (nearestLaneY(z.y) - z.y) * Math.min(1, dtSec * 10); // settle back into the lane
 
-    if (Math.hypot(tx - z.x, ty - z.y) <= CONFIG.breachRadius) breached.push(z.id);
+    if (z.x <= CONFIG.breachX) breached.push(z.id);
   }
 
   for (const id of breached) {

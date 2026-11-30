@@ -5,9 +5,14 @@ let layer;
 function paint(ctx) {
   ctx.fillStyle = '#0b1019';
   ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
-  ctx.fillStyle = '#10182a'; // faint grid: keeps the field calm so words stand out
-  for (let x = 0; x < CONFIG.width; x += 80) ctx.fillRect(x, 0, 1, CONFIG.height);
-  for (let y = 0; y < CONFIG.height; y += 80) ctx.fillRect(0, y, CONFIG.width, 1);
+  // five lanes as soft alternating bands, so each zombie clearly walks in its own row
+  const gap = CONFIG.laneYs[1] - CONFIG.laneYs[0];
+  CONFIG.laneYs.forEach((ly, i) => {
+    ctx.fillStyle = i % 2 === 0 ? '#0e1626' : '#0c1320';
+    ctx.fillRect(0, ly - gap / 2, CONFIG.width, gap);
+  });
+  ctx.fillStyle = '#0a2230'; // the soldier's side
+  ctx.fillRect(0, CONFIG.laneYs[0] - gap / 2, CONFIG.breachX, gap * CONFIG.laneYs.length);
 }
 
 /** Draws the plain dark ground; cached to an offscreen canvas where one exists. */

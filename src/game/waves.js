@@ -55,7 +55,7 @@ export function createWaveRunner(spec, rng, pickWord) {
       // At most about a third of a wave is gold, so 2x stays special even when weak keys are common letters.
       const gold = isGold(word, state.weakKeys ?? []) && goldCount < Math.ceil((runner.spawned + 1) * 0.35);
       if (gold) goldCount += 1;
-      const p = spawnPosition(rng, CONFIG.turret, CONFIG.spawnRadius);
+      const p = spawnPosition(rng, state.zombies);
       state.zombies.push({ id: state.nextId++, word, x: p.x, y: p.y, vx: 0, vy: 0, type, knockback: 0, gold });
       runner.spawned += 1;
       acc = 0;

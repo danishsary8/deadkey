@@ -15,14 +15,18 @@ test('createRng is deterministic for a seed and differs between seeds', () => {
   assert.notDeepEqual(seqA, Array.from({ length: 20 }, () => c()));
 });
 
-test('spawnPosition places zombies exactly spawnRadius from the turret at any angle', () => {
-  const quadrants = new Set();
-  for (let seed = 1; seed <= 500; seed++) {
-    const p = spawnPosition(createRng(seed), CONFIG.turret, CONFIG.spawnRadius);
-    const dx = p.x - CONFIG.turret.x;
-    const dy = p.y - CONFIG.turret.y;
-    assert.ok(Math.abs(Math.hypot(dx, dy) - CONFIG.spawnRadius) < 1e-6);
-    quadrants.add(`${dx >= 0}${dy >= 0}`);
+test('spawnPosition enters at the right edge in a lane, and reaches every lane', () => {
+  const lanes = new Set();
+  for (let seed = 1; seed <= 200; seed++) {
+    const p = spawnPosition(createRng(seed));
+    assert.equal(p.x, CONFIG.spawnX);
+    assert.ok(CONFIG.laneYs.includes(p.y));
+    lanes.add(p.y);
   }
-  assert.equal(quadrants.size, 4);
+  assert.equal(lanes.size, CONFIG.laneYs.length);
+});
+
+test('spawnPosition skips a lane whose last zombie is still at the entrance', () => {
+  const busy = { x: CONFIG.spawnX, y: CONFIG.laneYs[2] };
+  for (let seed = 1; seed <= 100; seed++) assert.notEqual(spawnPosition(createRng(seed), [busy]).y, CONFIG.laneYs[2]);
 });

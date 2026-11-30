@@ -4,53 +4,55 @@ import { stepZombies, speedFor } from '../src/game/movement.js';
 import { createState } from '../src/game/state.js';
 import { CONFIG } from '../src/config.js';
 
-const T = CONFIG.turret;
-function zombieAt(state, distance, extra = {}) {
-  const z = { id: state.nextId++, word: 'BRAIN', x: T.x + distance, y: T.y, vx: 0, vy: 0, type: 'walker', knockback: 0, ...extra };
+const LANE = CONFIG.laneYs[2];
+function zombieAt(state, x, extra = {}) {
+  const z = { id: state.nextId++, word: 'BRAIN', x, y: LANE, vx: 0, vy: 0, type: 'walker', knockback: 0, ...extra };
   state.zombies.push(z);
   return z;
 }
 
-test('a zombie outside the breach line moves toward the turret by speed * dt', () => {
+test('a zombie walks left along its lane by speed * scale * dt', () => {
   const s = createState();
-  const z = zombieAt(s, 400);
-  const dt = 0.5;
-  stepZombies(s, dt);
-  const d = Math.hypot(z.x - T.x, z.y - T.y);
-  assert.ok(Math.abs(d - (400 - speedFor('walker') * dt)) < 1e-6);
+  const z = zombieAt(s, 900);
+  stepZombies(s, 0.5);
+  assert.ok(Math.abs(z.x - (900 - speedFor('walker') * CONFIG.laneSpeedScale * 0.5)) < 1e-6);
+  assert.equal(z.y, LANE);
 });
 
-test('a zombie crossing the breach line costs one perimeter point and is removed', () => {
+test('a zombie that reaches the wall costs one perimeter point and is removed', () => {
   const s = createState();
-  const z = zombieAt(s, CONFIG.breachRadius - 1);
+  const z = zombieAt(s, CONFIG.breachX + 1);
   const r = stepZombies(s, 1 / 60);
   assert.deepEqual(r.breached, [z.id]);
   assert.equal(s.perimeter, 9);
   assert.equal(s.zombies.length, 0);
 });
 
+test('a zombie knocked off its lane settles back into it', () => {
+  const s = createState();
+  const z = zombieAt(s, 900);
+  z.y = LANE + 30;
+  for (let i = 0; i < 60; i++) stepZombies(s, 1 / 60);
+  assert.ok(Math.abs(z.y - LANE) < 1);
+});
+
 test('perimeter never goes below zero', () => {
   const s = createState();
   s.perimeter = 0;
-  zombieAt(s, 250);
+  zombieAt(s, CONFIG.breachX + 1);
   stepZombies(s, 1 / 60);
   assert.equal(s.perimeter, 0);
 });
 
 test('knockback pushes a zombie outward and fully decays within knockbackDecayMs', () => {
   const s = createState();
-  const z = zombieAt(s, 500, { knockback: 18 });
+  const z = zombieAt(s, 900, { knockback: 18 });
   const speed = speedFor('walker');
   const steps = Math.ceil(CONFIG.knockbackDecayMs / (1000 / 60));
-  let maxD = 0;
-  const before = Math.hypot(z.x - T.x, z.y - T.y);
+  const before = z.x;
   stepZombies(s, 1 / 60);
-  const afterOne = Math.hypot(z.x - T.x, z.y - T.y);
-  assert.ok(afterOne > before - speed / 60, 'first step moves outward relative to plain walking');
-  for (let i = 1; i < steps; i++) {
-    stepZombies(s, 1 / 60);
-    maxD = Math.max(maxD, Math.hypot(z.x - T.x, z.y - T.y));
-  }
+  assert.ok(z.x > before - (speed * CONFIG.laneSpeedScale) / 60, 'first step is pushed back relative to plain walking');
+  for (let i = 1; i < steps; i++) stepZombies(s, 1 / 60);
   assert.equal(z.knockback, 0);
 });
 

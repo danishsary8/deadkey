@@ -45,7 +45,7 @@ export function onWaveStart(state) {
 /** Speed multiplier for a zombie from active mutations (slowField). */
 export function speedMultiplier(state, zombie) {
   if (!hasMutation(state, 'slowField')) return 1;
-  const d = Math.hypot(zombie.x - CONFIG.turret.x, zombie.y - CONFIG.turret.y);
+  const d = zombie.x - CONFIG.turret.x;
   return d <= CONFIG.slowFieldRadius ? 0.7 : 1;
 }
 

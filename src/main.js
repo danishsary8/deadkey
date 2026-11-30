@@ -257,7 +257,7 @@ startLoop({
         trauma = Math.min(1, trauma + 0.5);
         audio.explosion();
       }
-      separate(state.zombies, 36, dt);
+      separate(state.zombies, CONFIG.laneGapPx, dt);
       return;
     }
     const ev = director.update(dt * 1000, state).event;
@@ -281,7 +281,7 @@ startLoop({
       trauma = Math.min(1, trauma + 0.5);
       audio.explosion();
     }
-    separate(state.zombies, 36, dt);
+    separate(state.zombies, CONFIG.laneGapPx, dt);
   },
   render() {
     const t = performance.now();

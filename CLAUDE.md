@@ -1,6 +1,6 @@
 # CLAUDE.md: DEADKEY
 
-You are continuing work on DEADKEY, a browser typing survival game (zombies close in from 360 degrees; the player types words to shoot them; typing a shared prefix hits every zombie starting with it, and the next letter decides the fork). Read `HANDOFF.md` first: it says exactly where the work stands.
+You are continuing work on DEADKEY, a browser typing survival game (zombies walk in from the right along five lanes, like Plants vs. Zombies, while the soldier guards the left; the player types words to shoot them; typing a shared prefix hits every zombie starting with it, and the next letter decides the fork). Read `HANDOFF.md` first: it says exactly where the work stands.
 
 ## The user and how to work with them
 

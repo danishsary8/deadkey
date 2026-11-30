@@ -13,6 +13,8 @@ const UNTYPED = '#e8f1ff';
 const HALF = { walker: 32, runner: 24, brute: 40, bomber: 32 };
 
 const BADGE_H = 38;
+let soldierY = CONFIG.turret.y; // render-only: the soldier glides between lanes
+let lastRenderMs = 0;
 
 function badgeWidth(word, nextLetter) {
   return textWidth(word, 3) + 24 + (nextLetter ? 30 : 0);
@@ -43,11 +45,13 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   const { x: tx, y: ty } = CONFIG.turret;
   drawGround(ctx);
 
-  ctx.strokeStyle = 'rgba(255,59,92,0.4)';
+  // the wall: zombies that cross it cost a perimeter point
+  ctx.strokeStyle = 'rgba(255,59,92,0.45)';
   ctx.lineWidth = 2;
-  ctx.setLineDash([10, 10]);
+  ctx.setLineDash([12, 10]);
   ctx.beginPath();
-  ctx.arc(tx, ty, CONFIG.breachRadius, 0, Math.PI * 2);
+  ctx.moveTo(CONFIG.breachX, TOP_H + 4);
+  ctx.lineTo(CONFIG.breachX, (state.lesson ? LESSON_BOTTOM_Y : BOTTOM_Y) - 4);
   ctx.stroke();
   ctx.setLineDash([]);
 
@@ -56,11 +60,23 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
   const litSet = new Set(lit);
   const words = new Map(state.zombies.map((z) => [z.id, z.word]));
 
+  let aimAt = null;
+  const pool = lit.length ? state.zombies.filter((z) => litSet.has(z.id)) : state.zombies;
+  for (const z of pool) {
+    const d = z.x - tx;
+    if (!aimAt || d < aimAt.d) aimAt = { z, d };
+  }
+  const wantY = aimAt ? aimAt.z.y : ty;
+  const dtMs = Math.min(100, Math.max(0, nowMs - lastRenderMs));
+  lastRenderMs = nowMs;
+  soldierY += (wantY - soldierY) * Math.min(1, dtMs / 90);
+  if (Math.abs(wantY - soldierY) < 0.5) soldierY = wantY;
+
   // Lasers first so zombies draw on top of them.
   for (const z of state.zombies) {
     if (!litSet.has(z.id)) continue;
     ctx.beginPath();
-    ctx.moveTo(tx, ty);
+    ctx.moveTo(tx + 26, soldierY);
     ctx.lineTo(z.x, z.y);
     ctx.strokeStyle = 'rgba(34,230,255,0.25)';
     ctx.lineWidth = 9;
@@ -70,22 +86,15 @@ export function drawFrame(ctx, state, nowMs, sprites = defaultSprites) {
     ctx.stroke();
   }
 
+  // The soldier slides to the lane of the locked zombie (otherwise the closest one) and shoots along it.
   ctx.fillStyle = 'rgba(34,230,255,0.06)';
   ctx.strokeStyle = '#22e6ff';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(tx, ty, CONFIG.safeRadius, 0, Math.PI * 2);
+  ctx.arc(tx, soldierY, 44, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  // The soldier aims at a locked zombie, otherwise at the closest one.
-  let aimAt = null;
-  const pool = lit.length ? state.zombies.filter((z) => litSet.has(z.id)) : state.zombies;
-  for (const z of pool) {
-    const d = Math.hypot(z.x - tx, z.y - ty);
-    if (!aimAt || d < aimAt.d) aimAt = { z, d };
-  }
-  const aim = aimAt ? Math.atan2(aimAt.z.y - ty, aimAt.z.x - tx) : -Math.PI / 2;
-  sprites.draw(ctx, 'player', { x: tx, y: ty, facing: aim, frame: 0, lit: false, gold: false });
+  sprites.draw(ctx, 'player', { x: tx, y: soldierY, facing: 0, frame: 0, lit: false, gold: false });
 
   for (const z of state.zombies) {
     const isLit = litSet.has(z.id);
