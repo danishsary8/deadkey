@@ -1,11 +1,10 @@
 import { CONFIG } from '../config.js';
 import { removeZombie } from './state.js';
-
-const SPEEDS = { walker: 60, runner: 120, brute: 30, bomber: 60 }; // px per second (Task 7 moves these to ENEMY_TYPES)
+import { ENEMY_TYPES } from './enemies.js';
 
 /** Walking speed in px/s for an enemy type. */
 export function speedFor(type) {
-  return SPEEDS[type];
+  return ENEMY_TYPES[type].speed;
 }
 
 const SNAP_PX = 0.5;

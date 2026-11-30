@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { normalizeKey, resolveKey, revalidateBuffer } from '../core/matcher.js';
+import { ENEMY_TYPES, explodeBomber } from './enemies.js';
 
 /** Creates a fresh game state. Zombies are { id, word, x, y, vx, vy, type, knockback }. */
 export function createState() {
@@ -50,7 +51,9 @@ export function applyKey(state, key, nowMs) {
     state.stats.correct += 1;
     state.buffer = r.buffer;
     for (const z of state.zombies) {
-      if (r.litIds.includes(z.id)) z.knockback += CONFIG.knockbackPerHit;
+      if (r.litIds.includes(z.id)) {
+        z.knockback += CONFIG.knockbackPerHit * (1 - ENEMY_TYPES[z.type].knockbackResist);
+      }
     }
     return { kind: 'advance', hitIds: r.litIds };
   }
@@ -59,6 +62,10 @@ export function applyKey(state, key, nowMs) {
     state.stats.correct += 1;
     state.buffer = '';
     state.combo += 1;
+    const dead = state.zombies.find((z) => z.id === r.id);
+    if (dead.type === 'bomber') {
+      return { kind: 'kill', killedId: r.id, blastIds: explodeBomber(state, r.id) };
+    }
     removeZombie(state, r.id);
     return { kind: 'kill', killedId: r.id };
   }
