@@ -1,0 +1,9 @@
+# Cloudflare Pages config. Build: node tools/build.js
+name = "deadkey"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+# Online leaderboard storage (functions/api/scores.js reads env.SCORES)
+[[kv_namespaces]]
+binding = "SCORES"
+id = "30c8075acad54293bfb9c9825f3133ce"
