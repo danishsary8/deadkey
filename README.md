@@ -2,7 +2,7 @@
 
 **Learn to type by stopping zombies.** A browser typing game where every word you type is a shot, built from scratch with plain JavaScript and HTML5 canvas.
 
-[![Play now](https://img.shields.io/badge/play-deadkey--game.netlify.app-22e6ff?style=for-the-badge)](https://deadkey-game.netlify.app)
+[![Play now](https://img.shields.io/badge/play-deadkey--game.netlify.app-22e6ff?style=for-the-badge)](https://deadkey-game.pages.dev)
 [![tests](https://github.com/danishsary8/deadkey/actions/workflows/test.yml/badge.svg)](https://github.com/danishsary8/deadkey/actions/workflows/test.yml)
 ![game dependencies](https://img.shields.io/badge/game_dependencies-0-39ff88)
 ![license](https://img.shields.io/badge/license-MIT-ffd166)

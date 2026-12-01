@@ -25,7 +25,7 @@ export function drawScores(ctx, { tabs, tab, data, myName, hover = -1 }) {
   if (data.status === 'loading') return drawText(ctx, 'Loading...', W / 2, 370, { s: 3, color: '#8fa0ba', align: 'center', baseline: 'middle' });
   if (data.status === 'offline') {
     drawText(ctx, 'The leaderboard is offline here.', W / 2, 350, { s: 3, color: '#c9d6ea', align: 'center', baseline: 'middle' });
-    drawText(ctx, 'It works on the live site, deadkey-game.netlify.app.', W / 2, 392, { s: 2.4, color: '#8fa0ba', align: 'center', baseline: 'middle' });
+    drawText(ctx, 'It works on the live site, deadkey-game.pages.dev.', W / 2, 392, { s: 2.4, color: '#8fa0ba', align: 'center', baseline: 'middle' });
     return;
   }
   if (!data.entries.length) return drawText(ctx, 'No scores yet. Be the first!', W / 2, 370, { s: 3, color: '#c9d6ea', align: 'center', baseline: 'middle' });
